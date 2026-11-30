@@ -96,7 +96,7 @@
     "test:distribution": "vitest run --config vitest.distribution.config.mts"
   },
   "volta": {
-    "node": "24.22.1",
+    "node": "24.22.3",
     "pnpm": "10.27.0"
   },
   "dependencies": {
