@@ -96,7 +96,7 @@ RUN curl -fsSL https://github.com/PowerShell/PowerShell/releases/download/v7.6.1
   && rm /opt/powershell.deb
 
 # Wrangler CLI for the "cloudflare" target (pinned; pulls the workerd binary)
-RUN npm install -g wrangler@4.111.0 \
+RUN npm install -g wrangler@4.169.1 \
   && wrangler --version
 
 # craft does `git` things against mounted directories as root
