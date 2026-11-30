@@ -50,7 +50,9 @@ RUN apt-get -qq update \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*
 
-RUN python3 -m venv /venv && pip install twine==6.1.0 pkginfo==1.12.1.2 --no-cache
+RUN python3 -m venv /venv \
+  && pip install --upgrade pip --no-cache \
+  && pip install twine==6.1.0 pkginfo==1.12.1.2 --no-cache
 
 RUN : \
   && . /etc/os-release \
