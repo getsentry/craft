@@ -9,7 +9,7 @@ inputs:
       or "pre" for the next prerelease.
     required: false
   merge_target:
-    description: Target branch to merge into. Uses the default branch as a fallback.
+    description: Target branch to merge into. Defaults to the branch the workflow runs on.
     required: false
   force:
     description: Force a release even when there are release-blockers
@@ -185,7 +185,7 @@ runs:
         LLM_API_KEY_INPUT_SET: ${{ inputs.llm_api_key != '' }}
         AI_SUMMARY_TOKEN: ${{ inputs.llm_api_key || env.AI_SUMMARY_TOKEN }}
         CRAFT_CONFIG_FROM_MERGE_TARGET: ${{ inputs.craft_config_from_merge_target }}
-        MERGE_TARGET: ${{ inputs.merge_target }}
+        MERGE_TARGET: ${{ inputs.merge_target || (startsWith(github.ref, 'refs/heads/') && github.ref_name) || '' }}
         VERSION: ${{ inputs.version }}
         WORKSPACE: ${{ inputs.workspace }}
       working-directory: ${{ inputs.path }}
@@ -258,7 +258,7 @@ runs:
         RELEASE_SHA: ${{ steps.craft.outputs.sha }}
         RELEASE_PREVIOUS_TAG: ${{ steps.craft.outputs.previous_tag || 'HEAD' }}
         SUBDIRECTORY: ${{ inputs.path != '.' && format('/{0}', inputs.path) || '' }}
-        MERGE_TARGET: ${{ inputs.merge_target || '(default)' }}
+        MERGE_TARGET: ${{ inputs.merge_target || (startsWith(github.ref, 'refs/heads/') && github.ref_name) || '(default)' }}
         PUBLISH_REPO: ${{ inputs.publish_repo || format('{0}/publish', github.repository_owner) }}
         WORKSPACE: ${{ inputs.workspace }}
       run: |

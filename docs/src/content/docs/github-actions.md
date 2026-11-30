@@ -44,7 +44,7 @@ jobs:
 | Input                            | Description                                                                                                                             | Default                              |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | `version`                        | Version to release. Can be a semver string (e.g., "1.2.3"), a bump type ("major", "minor", "patch"), or "auto" for automatic detection. | Uses `versioning.policy` from config |
-| `merge_target`                   | Target branch to merge into.                                                                                                            | Default branch                       |
+| `merge_target`                   | Target branch to merge into.                                                                                                            | Branch the workflow runs on          |
 | `force`                          | Force a release even when there are release-blockers.                                                                                   | `false`                              |
 | `blocker_label`                  | Label that blocks releases.                                                                                                             | `release-blocker`                    |
 | `publish_repo`                   | Repository for publish issues (owner/repo format). Use `"self"` to create issues in the source repository itself.                       | `{owner}/publish`                    |
