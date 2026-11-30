@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [master, release/**, test-me-*]
+  # Rebuild weekly without the layer cache so system packages and toolchains
+  # pick up security updates even when the Dockerfile does not change.
+  schedule:
+    - cron: '17 4 * * 1'
 
 jobs:
   image:
@@ -12,7 +16,9 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
       - name: builder-image
         run: |
           set -euxo pipefail
@@ -29,20 +35,11 @@ jobs:
             --tag "$img" \
             .
       - name: image
-        run: |
-          set -euxo pipefail
-
-          img=ghcr.io/getsentry/craft:latest
-          args=()
-          if docker pull -q "$img"; then
-            args+=(--cache-from "$img")
-          fi
-          docker buildx build \
-            "${args[@]}" \
-            --build-arg "SOURCE_COMMIT=$GITHUB_SHA" \
-            --build-arg BUILDKIT_INLINE_CACHE=1 \
-            --tag "$img" \
-            .
+        run: node .github/scripts/build-image.mjs
+        env:
+          IMAGE: ghcr.io/getsentry/craft:latest
+          SOURCE_COMMIT: ${{ github.sha }}
+          FRESH_BUILD: ${{ github.event_name == 'schedule' }}
       - name: docker login
         run: docker login --username "$DOCKER_USER" --password-stdin ghcr.io <<< "$DOCKER_PASS"
         env:
