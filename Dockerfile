@@ -1,4 +1,4 @@
-FROM node:24.22.1-bookworm-slim AS builder
+FROM node:24.22.1-trixie-slim AS builder
 
 WORKDIR /usr/local/lib
 
@@ -18,7 +18,7 @@ RUN \
   PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/lib/node_modules/.bin" \
   pnpm build
 
-FROM node:24.22.1-bookworm
+FROM node:24.22.1-trixie
 
 ENV DEBIAN_FRONTEND=noninteractive \
   DOTNET_CLI_TELEMETRY_OPTOUT=1 \
@@ -57,18 +57,9 @@ RUN : \
   && curl -fsSL "https://packages.microsoft.com/config/debian/${VERSION_ID}/packages-microsoft-prod.deb" -o /tmp/packages-microsoft-prod.deb \
   && dpkg -i /tmp/packages-microsoft-prod.deb \
   && rm /tmp/packages-microsoft-prod.deb \
-  && curl -fsSL https://download.docker.com/linux/debian/gpg | apt-key add - \
-  && echo "deb [arch=amd64] https://download.docker.com/linux/debian ${VERSION_CODENAME} stable" >> /etc/apt/sources.list \
-  # We are using RabbitMQ's Erlang repository to get the latest Erlang version
-  # https://www.rabbitmq.com/docs/install-debian
-  # https://github.com/rabbitmq/erlang-debian-package
-  ## Team RabbitMQ's main signing key
-  && curl -1sLf "https://keys.openpgp.org/vks/v1/by-fingerprint/0A9AF2115F4687BD29803A206B73A36E6026DFCA" | gpg --dearmor | tee /usr/share/keyrings/com.rabbitmq.team.gpg > /dev/null \
-  ## Community mirror of Cloudsmith: modern Erlang repository
-  && curl -1sLf https://github.com/rabbitmq/signing-keys/releases/download/3.0/cloudsmith.rabbitmq-erlang.E495BB49CC4BBE5B.key | gpg --dearmor | tee /usr/share/keyrings/rabbitmq.E495BB49CC4BBE5B.gpg > /dev/null \
-  ## Add apt repositories maintained by Team RabbitMQ
-  && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/rabbitmq.E495BB49CC4BBE5B.gpg] https://ppa1.rabbitmq.com/rabbitmq/rabbitmq-erlang/deb/debian bookworm main" >> /etc/apt/sources.list.d/erlang.list \
-  && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/rabbitmq.E495BB49CC4BBE5B.gpg] https://ppa2.rabbitmq.com/rabbitmq/rabbitmq-erlang/deb/debian bookworm main" >> /etc/apt/sources.list.d/erlang.list \
+  # Debian 13 no longer ships apt-key, so the Docker key goes in its own keyring
+  && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
+  && echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian ${VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list \
   && apt-get update -qq \
   && apt-get install -y --no-install-recommends \
     dotnet-sdk-9.0 \
@@ -98,7 +89,7 @@ RUN curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/sta
   && rm /opt/flutter.tar.xz
 
 # https://learn.microsoft.com/en-us/powershell/scripting/install/install-debian
-RUN curl -fsSL https://github.com/PowerShell/PowerShell/releases/download/v7.4.1/powershell_7.4.1-1.deb_amd64.deb -o /opt/powershell.deb \
+RUN curl -fsSL https://github.com/PowerShell/PowerShell/releases/download/v7.6.10/powershell_7.6.10-1.deb_amd64.deb -o /opt/powershell.deb \
   && dpkg -i /opt/powershell.deb \
   && apt-get install -f \
   && apt-get clean \
