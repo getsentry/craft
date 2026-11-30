@@ -28,7 +28,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
   RUSTUP_HOME=/root/.rustup \
   PATH=${PATH}:/root/.cargo/bin:/opt/flutter/bin:/venv/bin
 
+# Upgrade the packages that come with the base image too: the pinned Node tag
+# stops getting rebuilt once a newer Node patch is out.
 RUN apt-get -qq update \
+  && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends \
     apt-transport-https \
     build-essential \
