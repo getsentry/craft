@@ -8,7 +8,8 @@ const isCIEnv =
   isCI || process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true';
 
 // Internal tab lookups are frequent and must not start a telemetry transport.
-if (!process.argv.includes('--get-yargs-completions')) {
+// Craft's own test suite runs the CLI bundle, and those runs are not usage.
+if (!process.argv.includes('--get-yargs-completions') && !process.env.VITEST) {
   init({
     dsn: 'https://965f09d9d64681174a6617b1e11d7572@o1.ingest.us.sentry.io/4510674351620096',
     environment: isCIEnv ? 'github-ci' : process.env.NODE_ENV || 'development',
@@ -70,7 +71,11 @@ if (!process.argv.includes('--get-yargs-completions')) {
   });
 
   const scope = getCurrentScope();
-  scope.setTag('os-username', userInfo().username);
+  try {
+    scope.setTag('os-username', userInfo().username);
+  } catch {
+    // userInfo() throws when the UID has no passwd entry, as in some containers.
+  }
   scope.setTag('os-hostname', hostname());
   scope.setTag('os-platform', platform());
   scope.setTag('os-arch', arch());

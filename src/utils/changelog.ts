@@ -13,6 +13,7 @@ import {
   getChangelogConfig,
 } from '../config';
 import { getChangesSince, getWorkspaceChangeFilter } from './git';
+import { ConfigurationError } from './errors';
 import { getGitHubClient } from './githubApi';
 import { getVersion } from './version';
 import type { AiSummaryConfig } from '../schemas/project_config';
@@ -2651,6 +2652,18 @@ export async function getPRAndLabelsFromCommit(hashes: string[]): Promise<
       Object.assign(commitInfo, typedResponse.repository);
       logger.trace('Query result:', commitInfo);
     } catch (error: any) {
+      // A missing token fails every lookup the same way, so skip them all.
+      if (error instanceof ConfigurationError) {
+        logger.warn(
+          `Cannot fetch PR info from GitHub: ${error.message} ` +
+            'Continuing without PR info.',
+        );
+        for (const hash of [subset, ...chunks].flat()) {
+          commitInfo[`C${hash}`] = null;
+        }
+        break;
+      }
+
       if (subset.length > 1) {
         const half = Math.ceil(subset.length / 2);
         logger.debug(

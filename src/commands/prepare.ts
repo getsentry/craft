@@ -229,22 +229,22 @@ async function checkRemoteReleaseBranch(
   const pushUrlOutput = await git
     .raw('remote', 'get-url', '--push', '--all', '--', remoteName)
     .catch(() => {
-      throw new Error(inspectionError);
+      throw new ConfigurationError(inspectionError);
     });
   const pushUrls = pushUrlOutput.split(/\r?\n/).filter(Boolean);
 
   if (pushUrls.length === 0) {
-    throw new Error(inspectionError);
+    throw new ConfigurationError(inspectionError);
   }
 
   for (const pushUrl of pushUrls) {
     const remoteBranchHead = await git
       .listRemote(['--heads', '--', pushUrl, `refs/heads/${branchName}`])
       .catch(() => {
-        throw new Error(inspectionError);
+        throw new ConfigurationError(inspectionError);
       });
     if (remoteBranchHead.trim()) {
-      throw new Error(
+      throw new ConfigurationError(
         `Release branch "${branchName}" already exists on remote "${remoteName}". ` +
           `A release for version ${newVersion} is already pending. ` +
           'Resume and publish it before preparing another release.',
@@ -275,7 +275,7 @@ async function createReleaseBranch(
     errorMsg +=
       'Run the following command to delete the local branch, and then rerun "prepare":\n';
     errorMsg += `    git branch -D ${branchName}\n`;
-    reportError(errorMsg, logger);
+    reportError(new ConfigurationError(errorMsg), logger);
   }
 
   await git.checkoutBranch(branchName, rev);
@@ -344,7 +344,9 @@ async function commitChanges(
       )
     ) {
       reportError(
-        'Nothing to commit: has the pre-release command done its job?',
+        new ConfigurationError(
+          'Nothing to commit: has the pre-release command done its job?',
+        ),
       );
     }
     logger.debug('Committing the release changes...');
@@ -380,8 +382,10 @@ function checkGitStatus(repoStatus: StatusResult, rev: string) {
 
   if (isRepoDirty(repoStatus)) {
     reportError(
-      'Your repository is in a dirty state. ' +
-        'Please stash or commit the pending changes.',
+      new ConfigurationError(
+        'Your repository is in a dirty state. ' +
+          'Please stash or commit the pending changes.',
+      ),
       logger,
     );
   }
