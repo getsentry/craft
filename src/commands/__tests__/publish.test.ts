@@ -250,6 +250,7 @@ describe('handleReleaseBranch', () => {
     mockGit.raw = makeChainable('');
     mockGit.status = makeChainable({ conflicted: [] });
     mockGit.diff = makeChainable('');
+    mockGit.reset = makeChainable();
 
     return mockGit as unknown as SimpleGit & Record<string, Mock>;
   }
@@ -467,6 +468,50 @@ describe('handleReleaseBranch', () => {
     expect((error as PushError).message).toContain('could not read Username');
     // Merge should have been called (and succeeded)
     expect(git.merge).toHaveBeenCalledTimes(1);
+    expect(git.reset).not.toHaveBeenCalled();
+  });
+
+  test('merges again when the merge target moves during the push', async () => {
+    const git = createMockGit();
+    const pushError = new Error(
+      "! refs/heads/main:refs/heads/main [remote rejected] (cannot lock ref 'refs/heads/main': is at f2ee0f5 but expected 6d826a9)",
+    );
+
+    (git.push as Mock).mockImplementationOnce(() => Promise.reject(pushError));
+
+    await handleReleaseBranch(
+      git,
+      'origin',
+      'release/1.0.0',
+      releaseRevision,
+      'main',
+    );
+
+    expect(git.reset).toHaveBeenCalledWith(['--hard', 'HEAD^1']);
+    expect(git.pull).toHaveBeenCalledTimes(2);
+    expect(git.merge).toHaveBeenCalledTimes(2);
+    expect(git.push).toHaveBeenNthCalledWith(1, 'origin', 'main');
+    expect(git.push).toHaveBeenNthCalledWith(2, 'origin', 'main');
+  });
+
+  test('throws PushError when the merge target keeps moving', async () => {
+    const git = createMockGit();
+    const pushError = new Error('! [rejected] main -> main (non-fast-forward)');
+
+    (git.push as Mock).mockImplementation(() => Promise.reject(pushError));
+
+    const error = await handleReleaseBranch(
+      git,
+      'origin',
+      'release/1.0.0',
+      releaseRevision,
+      'main',
+    ).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(PushError);
+    expect(git.merge).toHaveBeenCalledTimes(3);
+    expect(git.push).toHaveBeenCalledTimes(3);
+    expect(git.reset).toHaveBeenCalledTimes(2);
   });
 
   test('aborts rebase when pull --rebase fails', async () => {
@@ -643,6 +688,58 @@ describe('handleReleaseBranch', () => {
       await expect(
         git.raw('ls-remote', '--heads', 'origin', branchRef),
       ).resolves.toBe('');
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  test('merges on top of a commit that lands on the target during the push', async () => {
+    const { directory, git, branch, advancedRevision } =
+      await createReleaseRepository(true);
+    const other = createGitClient(directory);
+    await other.raw('clone', '-b', 'main', 'remote.git', 'other');
+    const otherClone = createGitClient(pathJoin(directory, 'other'));
+    await otherClone.addConfig('user.name', 'Other');
+    await otherClone.addConfig('user.email', 'other@example.com');
+    await otherClone.addConfig('commit.gpgsign', 'false');
+
+    let racedPush = false;
+    const racingGit = new Proxy(git, {
+      get(target, prop, receiver) {
+        if (prop !== 'push') {
+          return Reflect.get(target, prop, receiver);
+        }
+        return async (remote: string, ref: string, options?: string[]) => {
+          if (!racedPush && ref === 'main') {
+            racedPush = true;
+            await otherClone.raw('commit', '--allow-empty', '-m', 'raced');
+            await otherClone.push('origin', 'main');
+          }
+          return target.push(remote, ref, options);
+        };
+      },
+    });
+
+    try {
+      await handleReleaseBranch(
+        racingGit,
+        'origin',
+        branch,
+        advancedRevision,
+        'main',
+        true,
+      );
+
+      const remoteLog = await git.raw(
+        'log',
+        '--format=%s',
+        'refs/remotes/origin/main',
+      );
+      expect(racedPush).toBe(true);
+      expect(remoteLog.split('\n').slice(0, 2)).toEqual([
+        `Merge branch '${branch}'`,
+        'raced',
+      ]);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

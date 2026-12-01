@@ -442,7 +442,8 @@ export class MergeConflictError extends Error {
 }
 
 /**
- * Error thrown when the post-merge push fails (e.g., expired token).
+ * Error thrown when the post-merge push fails (e.g., expired token, or the
+ * merge target kept moving).
  * The merge itself succeeded — only the push to the remote failed.
  */
 export class PushError extends Error {
@@ -514,6 +515,15 @@ function describeMergeFailure(
       `  - Merge the target branch into "${branchName}", resolve the conflicts, and push it. The retry merges the new release branch head.`,
       `  - Merge "${branchName}" into the target branch yourself with a merge commit (not a squash), resolving the conflicts.`,
     );
+  } else if (
+    mergeError instanceof PushError &&
+    isTargetMovedError(mergeError.message)
+  ) {
+    lines.push(
+      `The merge succeeded locally, but the target branch kept getting new commits while Craft pushed it.`,
+      ``,
+      `Retry the publish.`,
+    );
   } else if (mergeError instanceof PushError) {
     lines.push(
       `The merge succeeded locally but pushing to the remote failed.`,
@@ -534,42 +544,31 @@ function describeMergeFailure(
   return lines.join('\n');
 }
 
+/** Times to merge and push again when the merge target moves during the push */
+const MAX_MERGE_PUSH_ATTEMPTS = 3;
+
 /**
- * Deals with the release branch after publishing is done
- *
- * Leave the release branch unmerged, or merge it but preserve it if the
- * corresponding flags are set.
- *
- * @param git Git client
- * @param remoteName The git remote name to interact with
- * @param branch Name of the release branch
- * @param releaseRevision Expected release branch revision
- * @param [mergeTarget] Branch name to merge the release branch into
- * @param keepBranch If set to "true", the branch will not be deleted
- * @param mergeSource Revision to merge, defaults to the release branch
- * @param releaseVersion Released version, used to resolve conflicts that
- *   only come from the release branch's version bump
+ * Whether a push failed because the remote branch moved after Craft pulled
+ * it, such as a busy default branch getting a new commit. Merging again on
+ * top of the new remote head fixes it.
  */
-export async function handleReleaseBranch(
+function isTargetMovedError(message: string): boolean {
+  return /\(fetch first\)|non-fast-forward|cannot lock ref|incorrect old value/i.test(
+    message,
+  );
+}
+
+/**
+ * Merges the release into the checked-out merge target with a merge commit,
+ * falling back to the resolve strategy and to resolving version bump
+ * conflicts. Throws MergeConflictError when the merge can't be done.
+ */
+async function mergeReleaseBranch(
   git: SimpleGit,
-  remoteName: string,
-  branch: string,
-  releaseRevision: string,
-  mergeTarget?: string,
-  keepBranch = false,
-  mergeSource = branch,
+  mergeSource: string,
   releaseVersion?: string,
 ): Promise<void> {
-  if (!mergeTarget) {
-    mergeTarget = await getDefaultBranch(git, remoteName);
-  }
-  logger.debug(`Checking out merge target branch:`, mergeTarget);
-  await git.checkout(mergeTarget);
-
-  await pullWithRebase(git, remoteName, mergeTarget);
-
-  // Stage 1: Merge — if this fails, it's a merge conflict
-  logger.debug(`Merging ${mergeSource} into: ${mergeTarget}`);
+  logger.debug(`Merging ${mergeSource} into the merge target`);
   try {
     await git.merge(['--no-ff', '--no-edit', mergeSource]);
   } catch (mergeError) {
@@ -628,14 +627,60 @@ export async function handleReleaseBranch(
       );
     }
   }
+}
 
-  // Stage 2: Push — merge succeeded, any error here is auth/network
-  try {
-    await git.push(remoteName, mergeTarget);
-  } catch (pushError) {
-    throw new PushError(
-      pushError instanceof Error ? pushError.message : String(pushError),
-    );
+/**
+ * Deals with the release branch after publishing is done
+ *
+ * Leave the release branch unmerged, or merge it but preserve it if the
+ * corresponding flags are set.
+ *
+ * @param git Git client
+ * @param remoteName The git remote name to interact with
+ * @param branch Name of the release branch
+ * @param releaseRevision Expected release branch revision
+ * @param [mergeTarget] Branch name to merge the release branch into
+ * @param keepBranch If set to "true", the branch will not be deleted
+ * @param mergeSource Revision to merge, defaults to the release branch
+ * @param releaseVersion Released version, used to resolve conflicts that
+ *   only come from the release branch's version bump
+ */
+export async function handleReleaseBranch(
+  git: SimpleGit,
+  remoteName: string,
+  branch: string,
+  releaseRevision: string,
+  mergeTarget?: string,
+  keepBranch = false,
+  mergeSource = branch,
+  releaseVersion?: string,
+): Promise<void> {
+  if (!mergeTarget) {
+    mergeTarget = await getDefaultBranch(git, remoteName);
+  }
+  logger.debug(`Checking out merge target branch:`, mergeTarget);
+  await git.checkout(mergeTarget);
+
+  for (let attempt = 1; ; attempt++) {
+    await pullWithRebase(git, remoteName, mergeTarget);
+    await mergeReleaseBranch(git, mergeSource, releaseVersion);
+
+    try {
+      await git.push(remoteName, mergeTarget);
+      break;
+    } catch (pushError) {
+      const message =
+        pushError instanceof Error ? pushError.message : String(pushError);
+      if (attempt >= MAX_MERGE_PUSH_ATTEMPTS || !isTargetMovedError(message)) {
+        throw new PushError(message);
+      }
+      logger.warn(
+        `${remoteName}/${mergeTarget} moved while pushing the merge. Merging again on top of it (attempt ${attempt + 1} of ${MAX_MERGE_PUSH_ATTEMPTS})...`,
+      );
+      // Drop the local merge commit so the next pull fast-forwards to the
+      // new remote head.
+      await git.reset(['--hard', 'HEAD^1']);
+    }
   }
 
   if (keepBranch) {
