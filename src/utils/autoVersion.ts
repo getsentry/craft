@@ -9,6 +9,7 @@ import {
   type BumpType,
   type ChangelogResult,
 } from './changelog';
+import { ConfigurationError } from './errors';
 
 // Re-export for convenience
 export { BUMP_TYPES, isBumpType, type BumpType, type ChangelogResult };
@@ -112,13 +113,13 @@ export function validateBumpType(
   result: ChangelogResult,
 ): asserts result is ChangelogResult & { bumpType: BumpType } {
   if (result.totalCommits === 0) {
-    throw new Error(
+    throw new ConfigurationError(
       'Cannot determine version automatically: no commits found since the last release.',
     );
   }
 
   if (result.bumpType === null) {
-    throw new Error(
+    throw new ConfigurationError(
       `Cannot determine version automatically: ${result.totalCommits} commit(s) found, ` +
         'but none matched a category with a "semver" field in the release configuration. ' +
         'Please ensure your .github/release.yml categories have "semver" fields defined, ' +

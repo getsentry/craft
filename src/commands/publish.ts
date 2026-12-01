@@ -935,8 +935,10 @@ export async function publishMain(argv: PublishOptions): Promise<any> {
     const repoStatus = await git.status();
     if (isRepoDirty(repoStatus)) {
       reportError(
-        'Your repository is in a dirty state. ' +
-          'Please stash or commit the pending changes.',
+        new ConfigurationError(
+          'Your repository is in a dirty state. ' +
+            'Please stash or commit the pending changes.',
+        ),
         logger,
       );
     }

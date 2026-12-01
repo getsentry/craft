@@ -46,6 +46,7 @@ import {
   clearReleaseConfigCache,
 } from '../changelog';
 import { type TestCommit } from './fixtures/changelog';
+import { ConfigurationError } from '../errors';
 
 /** Mocks `Commit.authors`: the git author first, then `Co-authored-by` logins. */
 function commitAuthors(coAuthors: string[] = []) {
@@ -2662,6 +2663,18 @@ See incident report: https://example.com/incident/123`,
       const result = await generateChangesetFromGit(dummyGit, '1.0.0', 10);
       expect(result.changelog).not.toContain('by @alice');
       expect(result.changelog).toContain('Fix the button by @carol and @bob');
+    });
+
+    it('stops looking up commits when the GitHub token is missing', async () => {
+      lookup(() => false);
+      mockClient.mockRejectedValue(
+        new ConfigurationError('GITHUB_TOKEN not found.'),
+      );
+      const result = await generateChangesetFromGit(dummyGit, '1.0.0', 10);
+      expect(result.changelog).toContain('Add the button');
+      expect(result.changelog).toContain('Fix the button');
+      expect(result.changelog).not.toContain('by @');
+      expect(mockClient).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -31,6 +31,7 @@ import {
   validateBumpType,
 } from '../autoVersion';
 import { clearChangesetCache } from '../changelog';
+import { ConfigurationError } from '../errors';
 
 const getConfigFileDirMock = config.getConfigFileDir as MockedFunction<
   typeof config.getConfigFileDir
@@ -113,6 +114,7 @@ describe('validateBumpType', () => {
     expect(() => validateBumpType(result)).toThrow(
       'Cannot determine version automatically',
     );
+    expect(() => validateBumpType(result)).toThrow(ConfigurationError);
   });
 
   test('does not throw when bumpType is present', () => {

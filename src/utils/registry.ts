@@ -3,7 +3,7 @@ import * as path from 'path';
 
 import { logger } from '../logger';
 import { createSymlinks } from './symlink';
-import { reportError } from './errors';
+import { ConfigurationError, reportError } from './errors';
 import { GitHubRemote } from './githubApi';
 import { getPackageDirPath } from '../utils/packagePath';
 
@@ -107,8 +107,10 @@ export async function getPackageManifest(
     // Required for all new packages
     if (!initialManifestData.name) {
       reportError(
-        `"name" is required for new package "${canonicalName}". ` +
-          `Add \`name\` to the registry target config in your .craft.yml.`,
+        new ConfigurationError(
+          `"name" is required for new package "${canonicalName}". ` +
+            `Add \`name\` to the registry target config in your .craft.yml.`,
+        ),
       );
       throw new Error('Unreachable');
     }
