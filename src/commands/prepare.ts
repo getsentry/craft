@@ -62,7 +62,12 @@ import {
 import { formatJson } from '../utils/strings';
 import { runPreReleaseCommand } from '../utils/preReleaseCommand';
 import { withTracing } from '../utils/tracing';
-import { getVersion, isValidVersion, parseVersion } from '../utils/version';
+import {
+  getVersion,
+  isValidVersion,
+  parseVersion,
+  semVerToString,
+} from '../utils/version';
 import { readProjectVersion } from '../utils/versionBump';
 
 import { type PublishOptions, handler as publishMainHandler } from './publish';
@@ -723,10 +728,16 @@ async function resolveVersion(
     // from the version in the release unit's project files, so a workspace at
     // `1.0.0-dev.0` releases `1.0.0` instead of a bump of `0.0.0`. Bumping a
     // prerelease promotes it, so `2.0.0-alpha.3` releases `2.0.0`.
-    const currentVersion =
+    const latestVersion =
       (latestTag && getVersion(latestTag)) ||
       (await readProjectVersion(config.targets || [], getReleaseUnitDir())) ||
       '0.0.0';
+    // Craft accepts Python-style prereleases such as `0.2.1a1`, but `semver`
+    // needs the `-` before the prerelease.
+    const parsedVersion = parseVersion(latestVersion);
+    const currentVersion = parsedVersion
+      ? semVerToString(parsedVersion)
+      : latestVersion;
 
     // Determine bump type - either from arg or from commit analysis
     let bumpType: BumpType;
