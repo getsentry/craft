@@ -203,6 +203,11 @@ text next to the alert, the PR title is used as the entry.</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="yaml"><code><div class="ec-line"><div class="code"><span style="--0:#FFFFFF">changelog</span><span style="--0:#CFCFCF">:</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#FFFFFF">policy</span><span style="--0:#CFCFCF">:</span><span style="--0:#F5F5F5"> </span><span style="--0:#FFD166">auto</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#FFFFFF">scopeGrouping</span><span style="--0:#CFCFCF">:</span><span style="--0:#F5F5F5"> </span><span style="--0:#FFFFFF;--0fw:bold">true</span><span style="--0:#F5F5F5"> </span><span style="--0:#9E9E9E;--0fs:italic"># default</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="changelog:  policy: auto  scopeGrouping: true # default"><div></div></button></div></figure></div>
 <p>Scope headers are only shown for scopes with more than one entry. Entries without
 a scope are listed at the bottom of each category section without a sub-header.</p>
+<p>Scope headers are title-cased, and known terms keep their usual spelling, so
+<code dir="auto">ios-sdk</code> becomes “iOS SDK” and <code dir="auto">node-js</code> becomes “Node.js”. The terms come from
+<a href="https://github.com/sapegin/textlint-rule-terminology"><code dir="auto">textlint-rule-terminology</code></a>
+plus a few of Craft’s own, such as “GH”, “CLI”, and “MCP”. Craft only uses its
+rules that change casing or separators, so <code dir="auto">repo</code> stays “Repo”.</p>
 <p>Example output with scope grouping:</p>
 <div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#f5f5f5">### New Features</span></div></div><div class="ec-line"><div class="code">
 </div></div><div class="ec-line"><div class="code"><span style="--0:#f5f5f5">#### API</span></div></div><div class="ec-line"><div class="code">
