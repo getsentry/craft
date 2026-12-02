@@ -1901,9 +1901,23 @@ export async function generateChangelogWithHighlight(
     };
   }
 
-  // Step 4: Fetch the base branch to get current state
-  await git.fetch('origin', prInfo.baseRef);
+  // Step 4: Fetch the base branch to get current state. A checkout without
+  // credentials, as with `persist-credentials: false` on a private repo, cannot
+  // fetch, but a full checkout already has the base branch.
   const baseRef = `origin/${prInfo.baseRef}`;
+  try {
+    await git.fetch('origin', prInfo.baseRef);
+  } catch (error) {
+    const localBase = await git
+      .revparse(['--verify', '--quiet', `refs/remotes/${baseRef}`])
+      .catch(() => '');
+    if (!localBase) {
+      throw error;
+    }
+    logger.warn(
+      `Cannot fetch "${prInfo.baseRef}" from origin, using the local "${baseRef}": ${error}`,
+    );
+  }
   logger.debug(`Using PR base branch "${prInfo.baseRef}" for changelog`);
 
   // Step 5: Fetch raw commit info up to base branch

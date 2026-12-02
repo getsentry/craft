@@ -2837,6 +2837,45 @@ describe('generateChangelogWithHighlight', () => {
     );
   });
 
+  it('uses the local base branch when it cannot fetch it', async () => {
+    setup({
+      currentPR: { number: 7, title: 'feat: Add thing', author: 'alice' },
+      existingCommits: [{ hash: 'abc123', title: 'fix: Older fix', body: '' }],
+    });
+    const git = {
+      fetch: vi
+        .fn()
+        .mockRejectedValue(new Error('fatal: could not read Username')),
+      revparse: vi.fn().mockResolvedValue('abc123'),
+    } as unknown as SimpleGit;
+
+    const result = await generateChangelogWithHighlight(git, '1.0.0', 7);
+
+    expect(git.revparse).toHaveBeenCalledWith([
+      '--verify',
+      '--quiet',
+      'refs/remotes/origin/main',
+    ]);
+    expect(result.changelog).toContain('Add thing by **alice** in');
+  });
+
+  it('fails when it can neither fetch nor find the base branch', async () => {
+    setup({
+      currentPR: { number: 7, title: 'feat: Add thing', author: 'alice' },
+      existingCommits: [],
+    });
+    const git = {
+      fetch: vi
+        .fn()
+        .mockRejectedValue(new Error('fatal: could not read Username')),
+      revparse: vi.fn().mockRejectedValue(new Error('exit code 1')),
+    } as unknown as SimpleGit;
+
+    await expect(
+      generateChangelogWithHighlight(git, '1.0.0', 7),
+    ).rejects.toThrow('could not read Username');
+  });
+
   it('shows release notes of the current PR without highlighting them', async () => {
     setup({
       currentPR: {
