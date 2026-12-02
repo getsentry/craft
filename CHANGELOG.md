@@ -1,5 +1,41 @@
 # Changelog
 
+## 3.15.0
+
+Naming and traceability improve package workflows, while release automation handles edge cases and refreshed tooling broadens compatibility and reproducibility.
+
+### New Features ✨
+
+Terminology generation and provenance-aware publishing improve consistent names and artifact traceability across package workflows.
+
+- (changelog) Use textlint-rule-terminology for scope header casing by @BYK with @sentry-junior in [#990](https://github.com/getsentry/craft/pull/990)
+- (npm) Attach build-time provenance bundles when publishing by @BYK with @sentry-junior in [#993](https://github.com/getsentry/craft/pull/993)
+
+### Bug Fixes 🐛
+
+Credits, release merging, and telemetry now handle automated authors, moving remotes, and expected failures more accurately.
+
+- (changelog) Credit AI agents as bots by their commit email by @jan-auer with @sentry-junior in [#994](https://github.com/getsentry/craft/pull/994)
+- (publish) Merge again when the merge target moves during the push by @sentry-junior in [#1005](https://github.com/getsentry/craft/pull/1005)
+- (telemetry) Stop reporting expected errors and test runs to Sentry by @BYK with @sentry-junior in [#1004](https://github.com/getsentry/craft/pull/1004)
+
+### Internal Changes 🔧
+
+Docker refreshes its operating system and toolchains, strengthens package currency, updates publishing compatibility, and improves reproducibility through scheduled image rebuilds.
+
+#### Docker
+
+The Docker image refreshes its toolchain and base OS: Debian bookworm moves to trixie, with OpenJDK 17 to 21, Ruby 3.1 to 3.3, Python 3.11 to 3.13, Erlang/OTP 25 to 27, and Elixir 1.14 to 1.18. .NET 8 and 9 are replaced by .NET 10, and PowerShell moves to 7.6.10. Node updates to 24.22.3, Flutter to 3.50.1, and pip is upgraded before installing twine. Builds now upgrade base packages and run weekly with --pull --no-cache on Mondays at 04:17 UTC. Targets using changed toolchains, including Maven, CocoaPods, Hex, and PyPI, should be checked before release. Flutter publishing gains Dart 3.14.0, but the new image reaches Docker Hub only after a Craft release.
+
+- Upgrade pip in the twine venv by @oioki with @sentry-junior in [#1002](https://github.com/getsentry/craft/pull/1002)
+- Bump wrangler to 4.169.1 by @oioki with @sentry-junior in [#1001](https://github.com/getsentry/craft/pull/1001)
+- Replace the EOL .NET 8 and 9 SDKs with .NET 10 by @oioki with @sentry-junior in [#1000](https://github.com/getsentry/craft/pull/1000)
+- Bump Node to 24.22.3 by @sentry-junior in [#999](https://github.com/getsentry/craft/pull/999)
+- Move the image from Debian bookworm to trixie by @oioki with @sentry-junior in [#996](https://github.com/getsentry/craft/pull/996)
+- Upgrade base image packages during the build by @oioki with @sentry-junior in [#997](https://github.com/getsentry/craft/pull/997)
+- Rebuild the image weekly without the layer cache by @oioki with @sentry-junior in [#995](https://github.com/getsentry/craft/pull/995)
+- Bump Flutter to 3.50.1 by @buenaflor with @sentry-junior in [#992](https://github.com/getsentry/craft/pull/992)
+
 ## 3.14.1
 
 ### Bug Fixes 🐛
