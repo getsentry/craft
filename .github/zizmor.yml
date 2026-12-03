@@ -22,7 +22,9 @@ rules:
     config:
       policies:
         # Maintainers float GitHub's and Sentry's own actions on tags or
-        # branches. Third-party actions stay pinned to commit SHAs.
+        # branches. Third-party actions stay pinned to commit SHAs. The one
+        # exception is getsentry/action-enforce-license-compliance, pinned
+        # because its job passes it FOSSA_API_KEY.
         actions/*: ref-pin
         getsentry/*: ref-pin
         '*': hash-pin
