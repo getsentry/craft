@@ -62,7 +62,6 @@ jobs:
 
   build:
     name: Build
-    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -215,7 +214,8 @@ jobs:
   publish-nightly:
     name: Publish Craft nightly to GHCR
     if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'getsentry/craft'
-    needs: build
+    # Build runs beside the tests, so publishing waits for both.
+    needs: [test, build]
     runs-on: ubuntu-latest
     permissions:
       contents: read

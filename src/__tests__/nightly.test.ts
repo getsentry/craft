@@ -280,7 +280,7 @@ test('immutable and rolling publishers are gated to main pushes with scoped writ
       string,
       {
         if?: string;
-        needs?: string;
+        needs?: string | string[];
         concurrency?: { group: string; 'cancel-in-progress': boolean };
         permissions?: Record<string, string>;
         steps?: Array<{ name?: string; run?: string }>;
@@ -292,7 +292,7 @@ test('immutable and rolling publishers are gated to main pushes with scoped writ
 
   expect(publish.if).toContain("github.event_name == 'push'");
   expect(publish.if).toContain("github.ref == 'refs/heads/master'");
-  expect(publish.needs).toBe('build');
+  expect(publish.needs).toEqual(['test', 'build']);
   expect(publish.permissions?.packages).toBe('write');
   expect(advance.if).toBe(publish.if);
   expect(advance.needs).toBe('publish-nightly');
