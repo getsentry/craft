@@ -385,9 +385,10 @@ test('release callers retain read-only build permissions and the same artifacts'
     'build',
     'docs',
     'native-smoke',
+    'patches',
     'test',
   ]);
-  for (const job of ['test', 'build', 'docs', 'native-smoke']) {
+  for (const job of ['test', 'build', 'patches', 'docs', 'native-smoke']) {
     expect(releaseBuild.jobs[job]).toEqual(build.jobs[job]);
     expect(releaseBuild.jobs[job].permissions).toEqual({ contents: 'read' });
   }
