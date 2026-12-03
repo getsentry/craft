@@ -89,22 +89,7 @@ jobs:
         run: pnpm build:binary
       - name: Package standalone release files
         working-directory: dist-bin
-        run: |
-          gzip -n -9 -k craft-{darwin,linux}-{arm64,x64} craft-win-x64.exe
-      - name: Generate optional stable delta patches
-        id: patches
-        continue-on-error: true
-        uses: BYK/binpatch/action@9ba6bbb8227fcbd2521852d2311c82afac5e9573 # 0.4.2
-        with:
-          mode: generate-release
-          github-repo: getsentry/craft
-          new-binaries-dir: dist-bin
-          new-gz-dir: dist-bin
-          binary-glob: 'craft-*'
-          patches-dir: dist-bin/patches
-      - name: Stage generated patches
-        if: steps.patches.outputs.has-patches == 'true'
-        run: cp dist-bin/patches/*.patch dist-bin/
+        run: node ../.github/scripts/compress-native.mjs craft-darwin-arm64 craft-darwin-x64 craft-linux-arm64 craft-linux-x64 craft-win-x64.exe
       - name: Package installer
         run: cp install craft-install
       - name: Smoke Test
@@ -120,8 +105,43 @@ jobs:
             ${{ github.workspace }}/dist/craft
             ${{ github.workspace }}/craft-install
 
+      # The verify jobs test these files while the patches job adds the
+      # optional delta patches and publishes the release's craft-native.
+      - name: Upload standalone files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: craft-native-unpatched
+          if-no-files-found: error
+          retention-days: 7
+          path: dist-bin/craft-*
+
+  patches:
+    name: Delta patches
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: craft-native-unpatched
+          path: dist-bin
+      - name: Generate optional stable delta patches
+        id: patches
+        continue-on-error: true
+        uses: BYK/binpatch/action@9ba6bbb8227fcbd2521852d2311c82afac5e9573 # 0.4.2
+        with:
+          mode: generate-release
+          github-repo: getsentry/craft
+          new-binaries-dir: dist-bin
+          new-gz-dir: dist-bin
+          binary-glob: 'craft-*'
+          patches-dir: dist-bin/patches
+      - name: Stage generated patches
+        if: steps.patches.outputs.has-patches == 'true'
+        run: cp dist-bin/patches/*.patch dist-bin/
       - name: Upload standalone release files
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: craft-native
           if-no-files-found: error
@@ -159,7 +179,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8
         with:
-          name: craft-native
+          name: craft-native-unpatched
           path: dist-bin
       - uses: actions/download-artifact@v8
         with:
