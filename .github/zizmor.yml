@@ -21,8 +21,8 @@ rules:
   unpinned-uses:
     config:
       policies:
-        # Maintainers trust GitHub's and Sentry's own actions on version
-        # tags. Third-party actions stay pinned to commit SHAs.
+        # Maintainers float GitHub's and Sentry's own actions on tags or
+        # branches. Third-party actions stay pinned to commit SHAs.
         actions/*: ref-pin
         getsentry/*: ref-pin
         '*': hash-pin
