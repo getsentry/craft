@@ -18,3 +18,11 @@ rules:
       # git_user_name and git_user_email inputs or github.actor, so only the
       # calling workflow controls them.
       - action.yml
+  unpinned-uses:
+    config:
+      policies:
+        # Maintainers trust GitHub's and Sentry's own actions on version
+        # tags. Third-party actions stay pinned to commit SHAs.
+        actions/*: ref-pin
+        getsentry/*: ref-pin
+        '*': hash-pin

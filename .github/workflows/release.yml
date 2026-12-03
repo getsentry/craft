@@ -127,7 +127,7 @@ jobs:
       - name: Get auth token
         id: token
         if: github.event_name == 'workflow_dispatch' && github.repository == 'getsentry/craft'
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.SENTRY_RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.SENTRY_RELEASE_BOT_PRIVATE_KEY }}
@@ -137,7 +137,7 @@ jobs:
           permission-issues: write
           permission-pull-requests: read
 
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@v6
         with:
           # Use release bot token for Craft repo, inherited token for external repos
           token: ${{ steps.token.outputs.token || github.token }}
@@ -167,7 +167,7 @@ jobs:
         id: craft-action
         # External callers get the latest v3 release on purpose; a commit pin
         # would freeze every caller at one Craft version.
-        uses: getsentry/craft@v3 # zizmor: ignore[unpinned-uses]
+        uses: getsentry/craft@v3
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
