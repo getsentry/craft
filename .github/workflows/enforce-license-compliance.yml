@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [master]
 
+permissions: {}
+
 jobs:
   enforce-license-compliance:
     runs-on: ubuntu-latest
@@ -13,6 +15,6 @@ jobs:
       contents: read
     steps:
       - name: 'Enforce License Compliance'
-        uses: getsentry/action-enforce-license-compliance@4fae092d42cc91cdfa447eb5b0987cbecfdb07c6 # main
+        uses: getsentry/action-enforce-license-compliance@d0aa91b82375e45135e96c02f17ce3b8002867cd # main
         with:
           fossa_api_key: ${{ secrets.FOSSA_API_KEY }}

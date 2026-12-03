@@ -13,6 +13,16 @@ pnpm install
 pnpm build
 ```
 
+## Hooks
+
+`.pre-commit-config.yaml` checks YAML, the GitHub Actions schemas, and
+[zizmor](https://docs.zizmor.sh). Run them with
+[prek](https://prek.j178.dev) (or `pre-commit`); CI runs the same hooks:
+
+```shell
+prek run --all-files
+```
+
 ## Logging Level
 
 Logging level for `craft` can be configured via setting the `CRAFT_LOG_LEVEL`

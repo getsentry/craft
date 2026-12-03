@@ -9,6 +9,8 @@ on:
   schedule:
     - cron: '17 4 * * 1'
 
+permissions: {}
+
 jobs:
   image:
     runs-on: ubuntu-latest

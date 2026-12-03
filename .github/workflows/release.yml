@@ -127,16 +127,23 @@ jobs:
       - name: Get auth token
         id: token
         if: github.event_name == 'workflow_dispatch' && github.repository == 'getsentry/craft'
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.SENTRY_RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.SENTRY_RELEASE_BOT_PRIVATE_KEY }}
+          # contents: push the release branch. pull-requests: read PRs for the
+          # changelog. issues: check release blockers and open the publish issue.
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: read
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           # Use release bot token for Craft repo, inherited token for external repos
           token: ${{ steps.token.outputs.token || github.token }}
           fetch-depth: 0
+          # `craft prepare` pushes the release branch with these credentials.
+          persist-credentials: true # zizmor: ignore[artipacked]
 
       # For Craft's own releases: use local action (dogfooding)
       - name: Prepare release (dogfooding)
@@ -158,7 +165,9 @@ jobs:
       - name: Prepare release
         if: github.repository != 'getsentry/craft'
         id: craft-action
-        uses: getsentry/craft@v3
+        # External callers get the latest v3 release on purpose; a commit pin
+        # would freeze every caller at one Craft version.
+        uses: getsentry/craft@v3 # zizmor: ignore[unpinned-uses]
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
