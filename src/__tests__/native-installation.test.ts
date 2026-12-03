@@ -82,6 +82,7 @@ test('restores the original when Windows replacement fails after backup rename',
 test('rejects unsupported platforms and preserves Sentry-style directory preferences', () => {
   expect(getNativeFilename('win32', 'x64')).toBe('craft.exe');
   expect(() => getNativeFilename('win32', 'arm64')).toThrow(/Unsupported/);
+  expect(() => getNativeFilename('darwin', 'x64')).toThrow(/Unsupported/);
   expect(() => getNativeFilename('linux', 'ia32')).toThrow(/Unsupported/);
   expect(
     getInstallDirectory({ CRAFT_INSTALL_DIR: '/custom' }, '/home/test'),

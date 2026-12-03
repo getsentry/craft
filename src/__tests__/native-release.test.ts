@@ -16,14 +16,12 @@ const config = validateConfiguration(
 );
 const binaries = [
   'craft-darwin-arm64.gz',
-  'craft-darwin-x64.gz',
   'craft-linux-arm64.gz',
   'craft-linux-x64.gz',
   'craft-win-x64.exe',
 ];
 const patchSources = [
   'craft-darwin-arm64',
-  'craft-darwin-x64',
   'craft-linux-arm64',
   'craft-linux-x64',
   'craft-win-x64.exe.gz',

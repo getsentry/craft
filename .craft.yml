@@ -26,12 +26,10 @@ requireNames:
   - /^craft$/
   - /^craft-install$/
   - /^craft-darwin-arm64\.gz$/
-  - /^craft-darwin-x64\.gz$/
   - /^craft-linux-arm64\.gz$/
   - /^craft-linux-x64\.gz$/
   - /^craft-win-x64\.exe$/
   - /^craft-darwin-arm64$/
-  - /^craft-darwin-x64$/
   - /^craft-linux-arm64$/
   - /^craft-linux-x64$/
   - /^craft-win-x64\.exe\.gz$/
@@ -71,7 +69,7 @@ targets:
     tap: getsentry/tools
     formula: craft
     path: Formula
-    includeNames: /^craft-(darwin|linux)-(arm64|x64)\.gz$/
+    includeNames: /^craft-(darwin-arm64|linux-(arm64|x64))\.gz$/
     template: |
       class Craft < Formula
         desc "Universal release tool"
@@ -84,9 +82,6 @@ targets:
           if Hardware::CPU.arm?
             url "https://github.com/getsentry/craft/releases/download/{{version}}/craft-darwin-arm64.gz"
             sha256 "{{checksums.craft-darwin-arm64__gz}}"
-          elsif Hardware::CPU.intel?
-            url "https://github.com/getsentry/craft/releases/download/{{version}}/craft-darwin-x64.gz"
-            sha256 "{{checksums.craft-darwin-x64__gz}}"
           else
             raise "Unsupported macOS CPU architecture"
           end

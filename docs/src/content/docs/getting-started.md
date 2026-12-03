@@ -15,7 +15,7 @@ See [Release Workflow](../release-workflow/) for what happens at each step.
 
 ## Installation
 
-Install the CLI with one command (macOS, Linux, or Windows x64 via Git Bash):
+Install the CLI with one command (Apple Silicon macOS, Linux, or Windows x64 via Git Bash):
 
 ```bash
 curl -fsSL https://craft.sentry.dev/install | bash

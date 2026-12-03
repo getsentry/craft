@@ -13,7 +13,8 @@ export function getNativeFilename(
 ): string {
   if (
     (platform === 'win32' && arch === 'x64') ||
-    (['darwin', 'linux'].includes(platform) && ['x64', 'arm64'].includes(arch))
+    (platform === 'darwin' && arch === 'arm64') ||
+    (platform === 'linux' && ['x64', 'arm64'].includes(arch))
   )
     return platform === 'win32' ? 'craft.exe' : 'craft';
   throw new Error(`Unsupported standalone platform: ${platform}-${arch}`);

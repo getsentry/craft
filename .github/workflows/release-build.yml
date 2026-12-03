@@ -89,7 +89,7 @@ jobs:
         run: pnpm build:binary
       - name: Package standalone release files
         working-directory: dist-bin
-        run: node ../.github/scripts/compress-native.mjs craft-darwin-arm64 craft-darwin-x64 craft-linux-arm64 craft-linux-x64 craft-win-x64.exe
+        run: node ../.github/scripts/compress-native.mjs craft-darwin-arm64 craft-linux-arm64 craft-linux-x64 craft-win-x64.exe
       - name: Package installer
         run: cp install craft-install
       - name: Smoke Test
@@ -164,8 +164,6 @@ jobs:
             platform: linux-arm64
           - os: macos-15
             platform: darwin-arm64
-          - os: macos-15-intel
-            platform: darwin-x64
           - os: windows-2025
             platform: win-x64
     steps:
