@@ -32,7 +32,6 @@
     "@types/prompts": "^2.0.11",
     "@types/semver": "^7.7.1",
     "@types/shell-quote": "^1.6.0",
-    "@types/tar": "^4.0.0",
     "@types/tmp": "^0.0.33",
     "@types/yargs": "^17",
     "async": "3.2.2",
@@ -65,7 +64,7 @@
     "source-map-support": "^0.5.20",
     "split": "1.0.1",
     "string-length": "3.1.0",
-    "tar": "7.5.21",
+    "tar": "8.1.2",
     "textlint-rule-terminology": "^5.2.16",
     "tmp": "^0.2.6",
     "tslib": "^2.8.1",
@@ -143,7 +142,8 @@
       "@opentelemetry/instrumentation-tedious": "^0.40.0",
       "esbuild@<0.28.1": "^0.28.1",
       "follow-redirects": "^1.16.2",
-      "glob@>=9": "^14.0.2"
+      "glob@>=9": "^14.0.2",
+      "cross-spawn@<7.1.0": "^7.1.2"
     },
     "patchedDependencies": {
       "braces@3.0.3": "patches/braces@3.0.3.patch",
