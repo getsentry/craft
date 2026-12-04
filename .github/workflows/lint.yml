@@ -43,15 +43,18 @@ jobs:
       - name: Lint
         run: pnpm lint -f github-annotations
 
-  hooks:
-    name: prek
+  schemas:
+    name: Workflow schemas
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      CHECK_JSONSCHEMA_VERSION: 0.38.2
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
-        with:
-          prek-version: '0.5.11'
+      - name: Check workflow schemas
+        run: pipx run "check-jsonschema==$CHECK_JSONSCHEMA_VERSION" --builtin-schema vendor.github-workflows .github/workflows/*.yml
+      - name: Check action schema
+        run: pipx run "check-jsonschema==$CHECK_JSONSCHEMA_VERSION" --builtin-schema vendor.github-actions action.yml

@@ -12,7 +12,6 @@ concurrency:
 permissions: {}
 
 env:
-  # Keep in sync with the zizmor-pre-commit rev in .pre-commit-config.yaml.
   ZIZMOR_VERSION: 1.32.0
 
 jobs:
