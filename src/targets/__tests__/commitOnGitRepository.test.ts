@@ -81,7 +81,6 @@ test('Basic commit-on-git-repository functionality', async () => {
   expect(tarExtractMock).toHaveBeenCalledWith({
     file: '/tmp/my-archive.tgz',
     cwd: expect.any(String),
-    gzip: true,
     strip: 1,
   });
   expect(mockRaw).toHaveBeenCalledWith('add', '--all');
@@ -112,7 +111,6 @@ test('No strip-components when not configured', async () => {
   expect(tarExtractMock).toHaveBeenCalledWith({
     file: '/tmp/my-archive.tgz',
     cwd: expect.any(String),
-    gzip: true,
     strip: 0,
   });
 });

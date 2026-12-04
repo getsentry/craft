@@ -187,7 +187,6 @@ export async function pushArchiveToGitRepository({
       await tar.x({
         file: archivePath,
         cwd: directory,
-        gzip: true,
         strip: stripComponents && stripComponents > 0 ? stripComponents : 0,
       });
 

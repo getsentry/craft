@@ -3,7 +3,6 @@ import { createHash, Hash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import split from 'split';
-import * as tar from 'tar';
 import StreamZip from 'node-stream-zip';
 
 import { logger } from '../logger';
@@ -498,36 +497,6 @@ export async function runWithExecutable(
 
   logger.debug(`Running: ${bin} ${args.join(' ')}`);
   return spawnProcess(bin, args, options, spawnOpts);
-}
-
-/**
- * Extracts a source code tarball in the specified directory
- *
- * The tarball should contain a top level directory that contains all source
- * files. The contents of that directory are directly extracted into the `dir`
- * location.
- *
- * @param stream A stream containing the source tarball
- * @param dir Path to the directory to extract in
- * @returns A promise that resolves when the tarball has been extracted
- * @async
- */
-export async function extractSourcesFromTarStream(
-  stream: NodeJS.ReadableStream,
-  dir: string,
-): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    try {
-      stream
-        .pipe(tar.extract({ strip: 1, cwd: dir }))
-        .on('error', reject)
-        .on('finish', () => {
-          setTimeout(resolve, 100);
-        });
-    } catch (e) {
-      reject(e);
-    }
-  });
 }
 
 /**
