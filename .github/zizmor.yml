@@ -1,0 +1,31 @@
+rules:
+  excessive-permissions:
+    ignore:
+      # The release job inherits the caller's token permissions on purpose:
+      # external callers grant what their targets and Copilot summaries need.
+      # nightly.test.ts asserts that the job sets no permissions block.
+      - release.yml
+  self-repository:
+    ignore:
+      # `./.github/workflows/release-build.yml` must stay relative so external
+      # callers of release.yml build from the called Craft commit.
+      # `uses: ./` dogfoods the Craft checkout that the same job releases from.
+      - release.yml
+  github-env:
+    ignore:
+      # "Set git user" exports the committer identity for this and later
+      # steps of the caller's job. The values come from the caller's
+      # git_user_name and git_user_email inputs or github.actor, so only the
+      # calling workflow controls them.
+      - action.yml
+  unpinned-uses:
+    config:
+      policies:
+        # Maintainers float GitHub's and Sentry's own actions on tags or
+        # branches. Third-party actions stay pinned to commit SHAs. The one
+        # exception is getsentry/action-enforce-license-compliance, pinned
+        # because its job passes it FOSSA_API_KEY. Its pin moves only on a
+        # deliberate, reviewed bump, so its line ignores ref-version-mismatch.
+        actions/*: ref-pin
+        getsentry/*: ref-pin
+        '*': hash-pin

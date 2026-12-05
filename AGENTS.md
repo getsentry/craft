@@ -62,6 +62,7 @@ dist/
 - Main branch is `master`.
 - CI runs tests on Node.js 20 and 22.
 - Craft releases itself using its own tooling (dogfooding).
+- Craft opts out of prek and pre-commit hooks, per @BYK. Do not add a hook config, a hook CI job, or contributor hook setup. CI runs the checks.
 
 ## Configuration
 

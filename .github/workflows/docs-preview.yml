@@ -7,15 +7,19 @@ on:
       - 'docs/**'
       - '.github/workflows/docs-preview.yml'
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   preview:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          # "Ensure .nojekyll at gh-pages root" pushes gh-pages with these credentials.
+          persist-credentials: true # zizmor: ignore[artipacked]
 
       - uses: actions/setup-node@v6
         with:

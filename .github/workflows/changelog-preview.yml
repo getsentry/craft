@@ -78,6 +78,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
+permissions: {}
+
 jobs:
   preview:
     runs-on: ubuntu-latest
