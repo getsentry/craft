@@ -113,7 +113,6 @@ esac`,
 test.each([
   ['linux', 'x64'],
   ['linux', 'arm64'],
-  ['darwin', 'x64'],
   ['darwin', 'arm64'],
   ['win', 'x64'],
 ])(
@@ -255,8 +254,17 @@ test('native verification ignores host Node options', () => {
   expect(result.status).toBe(0);
 });
 
-test('unsupported native architectures retain the JavaScript compatibility path in CI', () => {
-  const f = fixture('linux', 'ia32', false);
-  expect(f.run().status).toBe(0);
-  expect(readFileSync(f.binary)).toEqual(f.bytes);
-});
+test.each([
+  ['linux', 'ia32'],
+  ['darwin', 'x64'],
+])(
+  'unsupported native platform %s/%s retains the JavaScript compatibility path in CI',
+  (platform, arch) => {
+    const f = fixture(platform, arch, false);
+    expect(f.run().status).toBe(0);
+    expect(readFileSync(f.binary)).toEqual(f.bytes);
+    expect(readFileSync(f.calls, 'utf8')).toBe(
+      'https://github.com/getsentry/craft/releases/download/2.35.0/craft\n',
+    );
+  },
+);

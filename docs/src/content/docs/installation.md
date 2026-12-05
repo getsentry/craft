@@ -21,15 +21,14 @@ with Node embedded. Choose the file matching your operating system and CPU:
 | Platform | Release file |
 | --- | --- |
 | macOS Apple Silicon | `craft-darwin-arm64.gz` |
-| macOS Intel | `craft-darwin-x64.gz` |
 | Linux arm64 | `craft-linux-arm64.gz` |
 | Linux x64 | `craft-linux-x64.gz` |
 | Windows x64 | `craft-win-x64.exe` |
 
 Native downloads are available starting with the first release containing these
-assets. Linux builds use glibc; Alpine/musl is not supported. macOS binaries are
-ad-hoc signed, without Developer ID notarization. Windows binaries do not have
-Authenticode signatures.
+assets. Intel macOS is not supported. Linux builds use glibc; Alpine/musl is not
+supported. macOS binaries are ad-hoc signed, without Developer ID notarization.
+Windows binaries do not have Authenticode signatures.
 
 Download the matching asset over HTTPS from the release page. On macOS or Linux,
 decompress with `gunzip <filename>.gz`, rename the executable to `craft`, run
@@ -48,9 +47,10 @@ After the first stable release containing standalone binaries and the formula:
 brew install getsentry/tools/craft
 ```
 
-The formula selects the native macOS/Linux x64 or arm64 archive and verifies its
-SHA-256 checksum. Node is embedded; Git is a formula dependency. Other publishing
-targets still require their own tools (for example, npm, Docker, or Python).
+The formula selects the native Apple Silicon macOS or Linux x64/arm64 archive
+and verifies its SHA-256 checksum. Node is embedded; Git is a formula
+dependency. Other publishing targets still require their own tools (for example,
+npm, Docker, or Python).
 Craft's stable release pipeline updates the formula in `getsentry/homebrew-tools`
 after uploading the release assets. Pre-release versions do not update Homebrew.
 Publishing requires the release credential to have write access to that tap.
@@ -58,7 +58,7 @@ Publishing requires the release credential to have write access to that tap.
 ## Shell installer
 
 After the first release with native binaries, install the latest stable release
-on macOS/Linux, or Windows x64 using Git Bash:
+on Apple Silicon macOS, Linux, or Windows x64 using Git Bash:
 
 ```bash
 curl -fsSL https://craft.sentry.dev/install | bash

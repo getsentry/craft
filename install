@@ -27,7 +27,7 @@ while (( $# )); do
       echo 'Usage: install [--version VERSION] [--install-dir DIRECTORY] [--dry-run]'
       echo 'GITHUB_ACTIONS or CI automatically skips shell/agent setup.'
       echo 'Offline: --archive FILE --version VERSION uses a local native archive.'
-      echo 'Requires Bash. Installs macOS/Linux or Windows x64 through Git Bash.'
+      echo 'Requires Bash. Installs Apple Silicon macOS, Linux, or Windows x64 through Git Bash.'
       exit 0 ;;
     *) fail "Unknown option: $1" ;;
   esac
@@ -50,7 +50,7 @@ case "$(uname -m)" in
   aarch64|arm64) arch=arm64 ;;
   *) arch=unsupported; native_supported=false ;;
 esac
-if [[ "$platform-$arch" == win-arm64 ]]; then native_supported=false; fi
+if [[ "$platform-$arch" == win-arm64 || "$platform-$arch" == darwin-x64 ]]; then native_supported=false; fi
 if [[ "$platform" == linux ]] && compgen -G '/lib/ld-musl-*.so.1' > /dev/null; then native_supported=false; fi
 if ! $native_supported && ! $ci_install; then fail 'Unsupported standalone platform (Linux requires glibc); use the npm package'; fi
 asset="craft-$platform-$arch.gz"
