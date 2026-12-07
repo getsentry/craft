@@ -48,6 +48,19 @@ export const NPM_BIN = process.env.NPM_BIN || 'npm';
 /** Command to launch "yarn" */
 export const YARN_BIN = process.env.YARN_BIN || 'yarn';
 
+/**
+ * Registry that the npm target publishes to and authenticates against.
+ *
+ * Passed as `npm_config_registry` so that a repo's own `.npmrc` (for example,
+ * one that points installs at a mirror or proxy) does not redirect publishing.
+ */
+export const NPM_REGISTRY_URL = 'https://registry.npmjs.org/';
+
+/** Environment for npm/yarn calls, pinned to {@link NPM_REGISTRY_URL}. */
+function npmEnv(): NodeJS.ProcessEnv {
+  return { ...process.env, npm_config_registry: NPM_REGISTRY_URL };
+}
+
 const NPM_MIN_MAJOR = 5;
 const NPM_MIN_MINOR = 6;
 
@@ -875,7 +888,7 @@ export class NpmTarget extends BaseTarget {
       // NPM_ID_TOKEN on GitLab CI). Do NOT inject a custom .npmrc or NPM_TOKEN —
       // that would override npm's OIDC detection.
       const spawnOptions: SpawnOptions = {};
-      spawnOptions.env = { ...process.env };
+      spawnOptions.env = npmEnv();
       if (options.otp) {
         spawnOptions.env.NPM_CONFIG_OTP = options.otp;
       }
@@ -889,7 +902,7 @@ export class NpmTarget extends BaseTarget {
     return withTempFile(filePath => {
       // Pass OTP if configured
       const spawnOptions: SpawnOptions = {};
-      spawnOptions.env = { ...process.env };
+      spawnOptions.env = npmEnv();
       if (options.otp) {
         spawnOptions.env.NPM_CONFIG_OTP = options.otp;
       }
@@ -1016,7 +1029,7 @@ export async function getLatestVersion(
       // Token available: authenticate via temporary .npmrc
       response = await withTempFile(filePath => {
         const spawnOptions: SpawnOptions = {};
-        spawnOptions.env = { ...process.env };
+        spawnOptions.env = npmEnv();
         if (otp) {
           spawnOptions.env.NPM_CONFIG_OTP = otp;
         }
@@ -1034,7 +1047,7 @@ export async function getLatestVersion(
       // No token (OIDC mode without NPM_TOKEN): run without auth.
       // Works for public packages; private packages will fail and return undefined.
       const spawnOptions: SpawnOptions = {};
-      spawnOptions.env = { ...process.env };
+      spawnOptions.env = npmEnv();
       if (otp) {
         spawnOptions.env.NPM_CONFIG_OTP = otp;
       }
