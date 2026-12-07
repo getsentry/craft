@@ -620,8 +620,7 @@ describe('NpmTarget OIDC configuration', () => {
         const target = new TestNpmTarget({ name: 'npm', oidc }, provider);
         await target.publish('1.0.0', 'release-sha');
 
-        const spawnOptions = spawnProcessMock.mock.calls[0][2];
-        expect(spawnOptions.env).toHaveProperty(
+        expect(spawnProcessMock.mock.calls[0][2]?.env).toHaveProperty(
           'npm_config_registry',
           NPM_REGISTRY_URL,
         );
