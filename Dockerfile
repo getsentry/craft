@@ -18,7 +18,9 @@ RUN \
   PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/lib/node_modules/.bin" \
   pnpm build
 
-FROM node:24.22.3-trixie
+# -slim skips buildpack-deps and its dev libraries (imagemagick, libpq, mariadb,
+# ...), which craft never uses. Everything the targets need is installed below.
+FROM node:24.22.3-trixie-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
   DOTNET_CLI_TELEMETRY_OPTOUT=1 \
@@ -35,6 +37,7 @@ RUN apt-get -qq update \
   && apt-get install -y --no-install-recommends \
     apt-transport-https \
     build-essential \
+    ca-certificates \
     curl \
     default-jdk-headless \
     dirmngr \
@@ -46,6 +49,7 @@ RUN apt-get -qq update \
     rsync \
     ruby-full \
     unzip \
+    xz-utils \
     maven \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*
