@@ -5,6 +5,7 @@ import {
   NpmTarget,
   NpmPackageAccess,
   NPM_BIN,
+  NPM_REGISTRY_URL,
   YARN_BIN,
 } from '../npm';
 import type { BaseArtifactProvider } from '../../artifact_providers/base';
@@ -435,6 +436,19 @@ describe('getLatestVersion OIDC mode', () => {
     expect(spawnOptions.env).toHaveProperty('NPM_TOKEN', 'xxx');
   });
 
+  it.each([
+    ['without', oidcNpmConfigNoToken],
+    ['with', defaultNpmConfig],
+  ])('pins the public registry %s a token', async (_label, npmConfig) => {
+    await getLatestVersion('@sentry/browser', npmConfig);
+
+    const spawnOptions = spawnProcessMock.mock.calls[0][2];
+    expect(spawnOptions.env).toHaveProperty(
+      'npm_config_registry',
+      NPM_REGISTRY_URL,
+    );
+  });
+
   it('returns version when called without token', async () => {
     const actual = await getLatestVersion(
       '@sentry/browser',
@@ -578,6 +592,37 @@ describe('NpmTarget OIDC configuration', () => {
           ['publish', '--ignore-scripts', '/tmp/sentry-browser-1.0.0.tgz'],
           expect.any(Object),
           { showStdout: true, showStderr: true },
+        );
+      } finally {
+        spawnProcessMock.mockRestore();
+      }
+    },
+  );
+
+  it.each([false, true])(
+    'publishes to the public registry with oidc=%s',
+    async oidc => {
+      vi.stubEnv('NPM_TOKEN', 'my-token');
+      vi.stubEnv('USE_YARN', '');
+      const spawnProcessMock = vi
+        .spyOn(system, 'spawnProcess')
+        .mockResolvedValue(Buffer.from(''));
+      const provider = {
+        filterArtifactsForRevision: vi
+          .fn()
+          .mockResolvedValue([{ filename: 'sentry-browser-1.0.0.tgz' }]),
+        downloadArtifact: vi
+          .fn()
+          .mockResolvedValue('/tmp/sentry-browser-1.0.0.tgz'),
+      } as unknown as BaseArtifactProvider;
+
+      try {
+        const target = new TestNpmTarget({ name: 'npm', oidc }, provider);
+        await target.publish('1.0.0', 'release-sha');
+
+        expect(spawnProcessMock.mock.calls[0][2]?.env).toHaveProperty(
+          'npm_config_registry',
+          NPM_REGISTRY_URL,
         );
       } finally {
         spawnProcessMock.mockRestore();
