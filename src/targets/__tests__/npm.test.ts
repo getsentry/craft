@@ -1,4 +1,5 @@
 import { vi, type MockInstance } from 'vitest';
+import { readFileSync } from 'fs';
 import {
   getPublishTag,
   getLatestVersion,
@@ -17,12 +18,14 @@ const defaultNpmConfig = {
   useYarn: false,
   token: 'xxx',
   useOidc: false,
+  registry: NPM_REGISTRY_URL,
 };
 
 const oidcNpmConfigNoToken = {
   useYarn: false,
   token: undefined,
   useOidc: true,
+  registry: NPM_REGISTRY_URL,
 };
 
 describe('getLatestVersion', () => {
@@ -369,6 +372,33 @@ describe('NpmTarget.expand', () => {
     expect(result).toHaveLength(1);
     expect((result[0] as any).oidc).toBe(true);
   });
+
+  it('propagates registry option to expanded workspace targets', async () => {
+    discoverWorkspacesMock = vi
+      .spyOn(workspaces, 'discoverWorkspaces')
+      .mockResolvedValue({
+        type: 'npm',
+        packages: [
+          {
+            name: '@sentry/browser',
+            location: '/root/packages/browser',
+            private: false,
+            hasPublicAccess: true,
+            workspaceDependencies: [],
+          },
+        ],
+      });
+
+    const config = {
+      name: 'npm',
+      workspaces: true,
+      registry: 'https://npm.example.com/',
+    };
+    const result = await NpmTarget.expand(config, '/root');
+
+    expect(result).toHaveLength(1);
+    expect((result[0] as any).registry).toBe('https://npm.example.com/');
+  });
   it('throws when no workspace packages are found', async () => {
     discoverWorkspacesMock = vi
       .spyOn(workspaces, 'discoverWorkspaces')
@@ -627,6 +657,56 @@ describe('NpmTarget OIDC configuration', () => {
       } finally {
         spawnProcessMock.mockRestore();
       }
+    },
+  );
+
+  it('publishes to and authenticates against the configured registry', async () => {
+    vi.stubEnv('NPM_TOKEN', 'my-token');
+    vi.stubEnv('USE_YARN', '');
+    let userconfig: string | undefined;
+    const spawnProcessMock = vi
+      .spyOn(system, 'spawnProcess')
+      .mockImplementation(async (_bin, _args, options) => {
+        userconfig = readFileSync(
+          options?.env?.npm_config_userconfig as string,
+          'utf-8',
+        );
+        return Buffer.from('');
+      });
+    const provider = {
+      filterArtifactsForRevision: vi
+        .fn()
+        .mockResolvedValue([{ filename: 'sentry-browser-1.0.0.tgz' }]),
+      downloadArtifact: vi
+        .fn()
+        .mockResolvedValue('/tmp/sentry-browser-1.0.0.tgz'),
+    } as unknown as BaseArtifactProvider;
+
+    try {
+      const target = new TestNpmTarget(
+        { name: 'npm', registry: 'https://npm.example.com/sub' },
+        provider,
+      );
+      await target.publish('1.0.0', 'release-sha');
+
+      expect(spawnProcessMock.mock.calls[0][2]?.env).toHaveProperty(
+        'npm_config_registry',
+        'https://npm.example.com/sub/',
+      );
+      expect(userconfig).toBe('//npm.example.com/sub/:_authToken=${NPM_TOKEN}');
+    } finally {
+      spawnProcessMock.mockRestore();
+    }
+  });
+
+  it.each(['npm.example.com', 'ftp://npm.example.com/', 42])(
+    'rejects an invalid registry option: %s',
+    registry => {
+      vi.stubEnv('NPM_TOKEN', 'my-token');
+      expect(
+        () =>
+          new TestNpmTarget({ name: 'npm', registry }, mockArtifactProvider),
+      ).toThrow(/Invalid value for "npm.registry" option/);
     },
   );
 
