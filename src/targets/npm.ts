@@ -49,16 +49,23 @@ export const NPM_BIN = process.env.NPM_BIN || 'npm';
 export const YARN_BIN = process.env.YARN_BIN || 'yarn';
 
 /**
- * Registry that the npm target publishes to and authenticates against.
+ * Default registry that the npm target publishes to and authenticates
+ * against. The target's `registry` option overrides it.
  *
  * Passed as `npm_config_registry` so that a repo's own `.npmrc` (for example,
  * one that points installs at a mirror or proxy) does not redirect publishing.
  */
 export const NPM_REGISTRY_URL = 'https://registry.npmjs.org/';
 
-/** Environment for npm/yarn calls, pinned to {@link NPM_REGISTRY_URL}. */
-function npmEnv(): NodeJS.ProcessEnv {
-  return { ...process.env, npm_config_registry: NPM_REGISTRY_URL };
+/** Environment for npm/yarn calls, pinned to the given registry. */
+function npmEnv(registry: string): NodeJS.ProcessEnv {
+  return { ...process.env, npm_config_registry: registry };
+}
+
+/** `.npmrc` line that passes NPM_TOKEN as the auth token for the registry. */
+function registryAuthLine(registry: string): string {
+  // npm keys auth by the registry URL without its protocol, e.g. `//host/path/`
+  return `${registry.replace(/^https?:/, '')}:_authToken=\${${NPM_TOKEN_ENV_VAR}}`;
 }
 
 const NPM_MIN_MAJOR = 5;
@@ -165,6 +172,8 @@ export interface NpmTargetOptions {
   token?: string;
   /** Whether to use OIDC trusted publishing instead of token-based auth */
   useOidc: boolean;
+  /** Registry URL to publish to and authenticate against, ending in `/` */
+  registry: string;
 }
 
 /** Fields on the npm target config accessed at runtime */
@@ -172,6 +181,7 @@ interface NpmTargetConfigFields extends Record<string, unknown> {
   access?: NpmPackageAccess;
   checkPackageName?: string;
   oidc?: boolean;
+  registry?: string;
 }
 
 /** Options for running the NPM publish command */
@@ -325,6 +335,9 @@ export class NpmTarget extends BaseTarget {
       }
       if (config.oidc) {
         expandedTarget.oidc = config.oidc;
+      }
+      if (config.registry) {
+        expandedTarget.registry = config.registry;
       }
 
       return expandedTarget;
@@ -822,6 +835,7 @@ export class NpmTarget extends BaseTarget {
       useYarn: !useOidc && (!!process.env.USE_YARN || !hasExecutable(NPM_BIN)),
       token: token || undefined,
       useOidc,
+      registry: parseRegistry(config.registry),
     };
 
     if (config.access) {
@@ -888,7 +902,7 @@ export class NpmTarget extends BaseTarget {
       // NPM_ID_TOKEN on GitLab CI). Do NOT inject a custom .npmrc or NPM_TOKEN —
       // that would override npm's OIDC detection.
       const spawnOptions: SpawnOptions = {};
-      spawnOptions.env = npmEnv();
+      spawnOptions.env = npmEnv(this.npmConfig.registry);
       if (options.otp) {
         spawnOptions.env.NPM_CONFIG_OTP = options.otp;
       }
@@ -902,17 +916,14 @@ export class NpmTarget extends BaseTarget {
     return withTempFile(filePath => {
       // Pass OTP if configured
       const spawnOptions: SpawnOptions = {};
-      spawnOptions.env = npmEnv();
+      spawnOptions.env = npmEnv(this.npmConfig.registry);
       if (options.otp) {
         spawnOptions.env.NPM_CONFIG_OTP = options.otp;
       }
       spawnOptions.env[NPM_TOKEN_ENV_VAR] = this.npmConfig.token;
       // NOTE(byk): Use npm_config_userconfig instead of --userconfig for yarn compat
       spawnOptions.env.npm_config_userconfig = filePath;
-      writeFileSync(
-        filePath,
-        `//registry.npmjs.org/:_authToken=\${${NPM_TOKEN_ENV_VAR}}`,
-      );
+      writeFileSync(filePath, registryAuthLine(this.npmConfig.registry));
 
       // Disable output buffering because NPM/Yarn can ask us for one-time passwords
       return spawnProcess(bin, args, spawnOptions, {
@@ -1008,6 +1019,22 @@ export class NpmTarget extends BaseTarget {
 }
 
 /**
+ * Validate the `registry` option and normalize it to end in `/`.
+ * Defaults to {@link NPM_REGISTRY_URL}.
+ */
+function parseRegistry(registry: unknown): string {
+  if (registry === undefined) {
+    return NPM_REGISTRY_URL;
+  }
+  if (typeof registry !== 'string' || !/^https?:\/\/[^/]/.test(registry)) {
+    throw new ConfigurationError(
+      `Invalid value for "npm.registry" option: ${registry}`,
+    );
+  }
+  return registry.endsWith('/') ? registry : `${registry}/`;
+}
+
+/**
  * Get the latest version for the given package.
  *
  * When a token is available, uses token-based auth via a temporary .npmrc.
@@ -1029,17 +1056,14 @@ export async function getLatestVersion(
       // Token available: authenticate via temporary .npmrc
       response = await withTempFile(filePath => {
         const spawnOptions: SpawnOptions = {};
-        spawnOptions.env = npmEnv();
+        spawnOptions.env = npmEnv(npmConfig.registry);
         if (otp) {
           spawnOptions.env.NPM_CONFIG_OTP = otp;
         }
         spawnOptions.env[NPM_TOKEN_ENV_VAR] = npmConfig.token;
         // NOTE(byk): Use npm_config_userconfig instead of --userconfig for yarn compat
         spawnOptions.env.npm_config_userconfig = filePath;
-        writeFileSync(
-          filePath,
-          `//registry.npmjs.org/:_authToken=\${${NPM_TOKEN_ENV_VAR}}`,
-        );
+        writeFileSync(filePath, registryAuthLine(npmConfig.registry));
 
         return spawnProcess(bin, args, spawnOptions);
       });
@@ -1047,7 +1071,7 @@ export async function getLatestVersion(
       // No token (OIDC mode without NPM_TOKEN): run without auth.
       // Works for public packages; private packages will fail and return undefined.
       const spawnOptions: SpawnOptions = {};
-      spawnOptions.env = npmEnv();
+      spawnOptions.env = npmEnv(npmConfig.registry);
       if (otp) {
         spawnOptions.env.NPM_CONFIG_OTP = otp;
       }
