@@ -552,6 +552,53 @@ describe('upload', () => {
     expect(cmdArgs[7]).toBe(DEFAULT_OPTION_VALUE);
   });
 
+  test('upload BOM with classified files', async () => {
+    const distDirName = 'sentry-cli';
+    const distDir = `${tmpDirName}/${distDirName}`;
+    (withTempDir as MockedFunction<typeof withTempDir>).mockImplementation(
+      async cb => {
+        return await cb(tmpDirName);
+      },
+    );
+    const readdirSpy = vi
+      .spyOn(fs.promises, 'readdir')
+      .mockResolvedValue([
+        POM_DEFAULT_FILENAME,
+        `${distDirName}-osx-aarch_64.gz`,
+        `${distDirName}-linux-x86_64.gz`,
+      ] as any);
+
+    const mvnTarget = createMavenTarget();
+    mvnTarget.getArtifactsForRevision = vi
+      .fn()
+      .mockResolvedValueOnce([{ filename: `${distDirName}.zip` }]);
+    mvnTarget.artifactProvider.downloadArtifact = vi
+      .fn()
+      .mockResolvedValueOnce('artifact/download/path');
+    mvnTarget.isBomFile = vi.fn().mockResolvedValueOnce(true);
+
+    await mvnTarget.upload('r3v1s10n');
+    readdirSpy.mockRestore();
+
+    expect(retrySpawnProcess).toHaveBeenCalledTimes(1);
+    const cmdArgs = (
+      retrySpawnProcess as MockedFunction<typeof retrySpawnProcess>
+    ).mock.calls[0][1] as string[];
+    expect(cmdArgs).toEqual([
+      'gpg:sign-and-deploy-file',
+      `-Dfile=${distDir}/${POM_DEFAULT_FILENAME}`,
+      `-Dfiles=${distDir}/${distDirName}-linux-x86_64.gz,${distDir}/${distDirName}-osx-aarch_64.gz`,
+      '-Dclassifiers=linux-x86_64,osx-aarch_64',
+      '-Dtypes=gz,gz',
+      `-DpomFile=${distDir}/${POM_DEFAULT_FILENAME}`,
+      `-DrepositoryId=${DEFAULT_OPTION_VALUE}`,
+      `-Durl=${DEFAULT_OPTION_VALUE}`,
+      `-Dgpg.passphrase=${DEFAULT_OPTION_VALUE}`,
+      '--settings',
+      DEFAULT_OPTION_VALUE,
+    ]);
+  });
+
   test('should skip upload for artifacts without any POM/BOM', async () => {
     (withTempDir as MockedFunction<typeof withTempDir>).mockImplementation(
       async cb => {
