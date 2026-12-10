@@ -44,6 +44,8 @@ Each artifact that the target picks up is a ZIP file, such as `my-lib.zip`, with
 
 A distribution whose POM has `<packaging>pom</packaging>` can also publish files with a classifier, the way `com.google.protobuf:protoc` publishes one executable per platform. Name each file `<directory name>-<classifier>.<type>`. For example, `sentry-cli/sentry-cli-linux-x86_64.gz` is published with classifier `linux-x86_64` and type `gz`. A classifier can't contain a dot. Maven Central doesn't require sources or Javadoc JARs for this packaging.
 
+A `<directory name>.module` file, Gradle module metadata, is uploaded too, without a classifier. Its variants can point Gradle at the classified files by attributes such as `OperatingSystemFamily` and `MachineArchitecture`.
+
 ## Environment Variables
 
 | Name | Description |

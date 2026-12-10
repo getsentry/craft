@@ -114,6 +114,7 @@ describe('maven disk io', () => {
         'sentry-cli-linux-x86_64.gz.asc',
         'sentry-cli-linux-x86_64.gz.sha256',
         'sentry-cli.module',
+        'sentry-cli-4.9.0.module',
         'sentry-cli-noextension',
         'other-linux-x86_64.gz',
       ]) {
