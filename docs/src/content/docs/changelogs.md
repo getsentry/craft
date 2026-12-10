@@ -192,7 +192,9 @@ of the PR title. If no such section is present, the PR title is used as usual.
 
 4. **Content Isolation**: Only content within the "Changelog Entry" section is
    included in the changelog. Other sections (Description, Issues, etc.) are
-   ignored.
+   ignored. An HTML comment (`<!-- ... -->`) after the entry text also ends the
+   section, so footers that tools append to a PR body stay out of the changelog.
+   Comments before the entry text, such as template hints, are skipped.
 
 5. **Release Notes**: A [GitHub alert](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts)
    (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, or `> [!CAUTION]`)
