@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.16.0
+
+Publishing gains registry flexibility and resilient previews, while runtime security and size improve, workflow safeguards tighten, and Intel Mac users must migrate to npm.
+
+### New Features ✨
+
+npm publishing can now target a configured registry URL, including workspace expansion and token authentication, while preserving default behavior.
+
+- (npm) Add a registry option to the npm target by @sentry-junior in [#1018](https://github.com/getsentry/craft/pull/1018)
+
+### Bug Fixes 🐛
+
+Previews gain base-branch fallback; publishing improves, while Craft now requires Node.js 22+ after tar 8 removes stream and gzip support.
+
+- (changelog) Use the local base branch when the PR preview cannot fetch it by @BYK with @sentry-junior in [#1007](https://github.com/getsentry/craft/pull/1007)
+- (deps) Bump tar to 8.1.2 and cross-spawn to 7.1.2 by @BYK with @sentry-junior in [#1015](https://github.com/getsentry/craft/pull/1015)
+- (npm) Publish to the public registry even when the repo .npmrc sets another by @sentry-junior in [#1017](https://github.com/getsentry/craft/pull/1017)
+- (prepare) Auto-version after Python-style prereleases by @BYK with @sentry-junior in [#1006](https://github.com/getsentry/craft/pull/1006)
+
+### Internal Changes 🔧
+
+Runtime packaging shrinks, workflow controls tighten, builds accompany tests, delta patching separates, and macOS x64 support ends; users must switch to npm.
+
+- (docker) Use node trixie-slim for the runtime image by @sentry-junior in [#1016](https://github.com/getsentry/craft/pull/1016)
+- Run the build beside the unit tests by @joshuarli with @sentry-junior in [#1012](https://github.com/getsentry/craft/pull/1012)
+- Pin third-party actions, narrow workflow tokens, and add zizmor and workflow schema checks by @joshuarli with @sentry-junior in [#1011](https://github.com/getsentry/craft/pull/1011)
+- Drop macOS x64 (darwin-x64) builds and release assets by @joshuarli with @sentry-junior in [#1010](https://github.com/getsentry/craft/pull/1010)
+- Move delta patches off the verify critical path by @joshuarli with @sentry-junior in [#1009](https://github.com/getsentry/craft/pull/1009)
+
 ## 3.15.0
 
 Naming and traceability improve package workflows, while release automation handles edge cases and refreshed tooling broadens compatibility and reproducibility.
