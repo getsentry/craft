@@ -14,6 +14,9 @@ Releases an NPM package to the public registry. Requires a package tarball gener
 | --- | --- |
 | `access` | Visibility for scoped packages: `restricted` (default) or `public` |
 | `checkPackageName` | Package to check for current version when determining `latest` tag |
+| `registry` | Registry URL to publish to. Default: `https://registry.npmjs.org/` |
+
+Craft publishes to `registry` even when the repo’s `.npmrc` sets another registry, such as an install mirror or proxy, and writes `NPM_TOKEN` as the auth token for that registry.
 
 ## Environment Variables
 

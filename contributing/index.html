@@ -149,9 +149,9 @@
 <div class="sl-heading-wrapper level-h2"><h2 id="standalone-executables">Standalone executables</h2><a class="sl-anchor-link" href="#standalone-executables"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Standalone executables”</span></a></div>
 <p><code dir="auto">pnpm build</code> keeps producing the portable JavaScript bundle used by npm and
 existing downloads. <code dir="auto">pnpm build:binary</code> additionally embeds the pinned Node
-version into standalone executables for Linux and macOS x64/arm64, and Windows
-x64. Use the Node version pinned by Volta in <code dir="auto">package.json</code>; Fossilize’s CLI uses
-that local Node version for all five cross-built executables.
+version into standalone executables for Linux x64/arm64, Apple Silicon macOS,
+and Windows x64. Use the Node version pinned by Volta in <code dir="auto">package.json</code>;
+Fossilize’s CLI uses that local Node version for all four cross-built executables.
 Cross-building macOS executables from Linux or Windows also requires
 <a href="https://github.com/indygreg/apple-platform-rs/releases"><code dir="auto">rcodesign</code></a> on PATH for
 ad-hoc signing. The Ubuntu CI build installs it; the macOS verification jobs use
@@ -160,7 +160,7 @@ Apple’s <code dir="auto">codesign</code> to verify the shipped signatures befo
 files for Windows. The <code dir="auto">.node-cache/</code>
 directory caches downloaded Node runtimes. Fossilize ad-hoc signs macOS binaries;
 Developer ID signing/notarization and Windows Authenticode are not configured.
-The existing Ubuntu build job cross-builds all five executables once. Platform
+The existing Ubuntu build job cross-builds all four executables once. Platform
 verification jobs download those artifacts and run each executable outside the
 checkout without Node on PATH, exercise a dry-run against a local Git remote,
 and test the npm tarball.</p>
