@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.17.0
+
+Maven artifacts gain platform classification and Gradle metadata, while changelog generation omits HTML-commented pull-request footer text.
+
+### New Features ✨
+
+Maven distributions now publish platform-classified files and Gradle module metadata through POM packaging.
+
+- The maven target publishes classified files, such as one executable per platform, and Gradle module metadata from a distribution with `pom` packaging. by @BYK with @sentry-junior in [#1019](https://github.com/getsentry/craft/pull/1019)
+
+### Bug Fixes 🐛
+
+Changelog generation now excludes text after HTML comments in pull request Changelog Entry sections, including bot footers.
+
+- Text after an HTML comment in a PR's "Changelog Entry" section, such as a bot footer, no longer ends up in the changelog. by @BYK with @sentry-junior in [#1020](https://github.com/getsentry/craft/pull/1020)
+
 ## 3.16.0
 
 Publishing gains registry flexibility and resilient previews, while runtime security and size improve, workflow safeguards tighten, and Intel Mac users must migrate to npm.
