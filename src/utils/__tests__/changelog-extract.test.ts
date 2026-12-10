@@ -183,6 +183,53 @@ Intro paragraph:
       expect(extractChangelogEntry(prBody)).toMatchSnapshot();
     });
   });
+
+  describe('HTML comments', () => {
+    it('stops at a comment after the content', () => {
+      const prBody = `### Changelog Entry
+
+The maven target publishes classified files.
+
+<!-- junior-request-attribution:start -->
+via @BYK.
+<!-- junior-request-attribution:end -->
+
+<!-- junior-session-footer:start -->
+
+--
+
+[View Session](https://example.com/session)
+
+<!-- junior-session-footer:end -->
+`;
+
+      expect(extractChangelogEntry(prBody)).toEqual([
+        { text: 'The maven target publishes classified files.' },
+      ]);
+    });
+
+    it('skips comments before the content', () => {
+      const prBody = `### Changelog Entry
+
+<!-- Describe the change for users. -->
+
+- Add OAuth2 authentication
+- Add session management`;
+
+      expect(extractChangelogEntry(prBody)).toEqual([
+        { text: 'Add OAuth2 authentication' },
+        { text: 'Add session management' },
+      ]);
+    });
+
+    it('returns null when the section only has comments', () => {
+      const prBody = `### Changelog Entry
+
+<!-- Describe the change for users. -->`;
+
+      expect(extractChangelogEntry(prBody)).toBeNull();
+    });
+  });
 });
 
 describe('extractChangelogEntry code blocks', () => {

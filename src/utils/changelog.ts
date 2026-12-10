@@ -441,6 +441,7 @@ export interface ChangelogEntryItem {
  * - GitHub alerts (`> [!NOTE]` etc.) are release notes, not entries; see
  *   {@link extractReleaseNotes}
  * - Only content within the "Changelog Entry" section is included
+ * - An HTML comment after the content ends the section
  *
  * @param prBody The PR description/body text
  * @returns Array of changelog entry items, or null if no "Changelog Entry" section is found
@@ -503,18 +504,26 @@ function getChangelogEntryTokens(
     return null;
   }
 
-  // Collect tokens between this heading and the next heading of same or higher level
+  // Collect tokens between this heading and the next heading of same or higher
+  // level. An HTML comment after the content also ends the section: it marks
+  // text that tools append to a PR body, such as a bot's footer. Comments
+  // before the content, such as template hints, are skipped.
   const headingDepth = (tokens[headingIndex] as Tokens.Heading).depth;
   const contentTokens: Token[] = [];
 
   for (let i = headingIndex + 1; i < tokens.length; i++) {
     const token = tokens[i];
-    // Stop at next heading of same or higher level
     if (
       token.type === 'heading' &&
       (token as Tokens.Heading).depth <= headingDepth
     ) {
       break;
+    }
+    if (token.type === 'html' && token.raw.trimStart().startsWith('<!--')) {
+      if (contentTokens.some(t => t.type !== 'space')) {
+        break;
+      }
+      continue;
     }
     contentTokens.push(token);
   }
