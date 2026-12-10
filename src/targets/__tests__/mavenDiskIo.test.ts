@@ -101,4 +101,34 @@ describe('maven disk io', () => {
       await target.fixModuleFileName(tmpDir, file);
     });
   });
+
+  test('getClassifiedFilesInDist', async () => {
+    await withTempDir(async (tmpDir): Promise<void> => {
+      const target = createMavenTarget();
+      const distDir = join(tmpDir, 'sentry-cli');
+      await fsPromises.mkdir(distDir);
+      for (const file of [
+        'pom-default.xml',
+        'sentry-cli-windows-x86_64.gz',
+        'sentry-cli-linux-x86_64.gz',
+        'sentry-cli-linux-x86_64.gz.asc',
+        'sentry-cli-linux-x86_64.gz.sha256',
+        'sentry-cli.module',
+        'sentry-cli-4.9.0.module',
+        'sentry-cli-noextension',
+        'other-linux-x86_64.gz',
+      ]) {
+        await fsPromises.writeFile(join(distDir, file), 'abc');
+      }
+
+      expect(await target.getClassifiedFilesInDist(distDir)).toEqual({
+        files: [
+          join(distDir, 'sentry-cli-linux-x86_64.gz'),
+          join(distDir, 'sentry-cli-windows-x86_64.gz'),
+        ],
+        classifiers: ['linux-x86_64', 'windows-x86_64'],
+        types: ['gz', 'gz'],
+      });
+    });
+  });
 });
