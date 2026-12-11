@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.17.1
+
+Package publication now carries verifiable build context and shares attestations across destinations, while failed verification prevents releases from being published.
+
+### Internal Changes 🔧
+
+npm tarballs now include build provenance, with failed attestations blocking publication and bundles shared across release destinations.
+
+- (release) Attest Craft's npm tarball for build-time provenance by @BYK with @sentry-junior in [#1022](https://github.com/getsentry/craft/pull/1022)
+
 ## 3.17.0
 
 Maven artifacts gain platform classification and Gradle metadata, while changelog generation omits HTML-commented pull-request footer text.
