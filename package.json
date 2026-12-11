@@ -11,6 +11,8 @@
     "sentry-craft": "dist/craft"
   },
   "devDependencies": {
+    "@actions/attest": "^3.2.0",
+    "@actions/core": "^3.0.1",
     "@aws-sdk/client-lambda": "^3.984.0",
     "@eslint/js": "^9.17.0",
     "@google-cloud/storage": "^7.14.0",
@@ -79,6 +81,7 @@
     "build:fat": "tsc -p tsconfig.build.json",
     "build:watch": "tsc -p tsconfig.build.json --watch",
     "build": "node build.mjs",
+    "build:attest-npm": "node attest-npm/build.mjs",
     "precli": "pnpm build",
     "cli": "node -r source-map-support/register dist/craft",
     "clean": "rm -rf dist coverage",

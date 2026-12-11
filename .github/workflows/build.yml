@@ -223,27 +223,14 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: craft-binary
           path: packed
-      - name: Describe the attestation subject
-        id: subject
-        run: node .github/scripts/npm-provenance-subject.mjs package.json packed
-      - name: Attest the tarball
-        id: attest
-        uses: actions/attest-build-provenance@v4
+      # Dogfoods the action that other repositories use, at this commit.
+      - uses: $/attest-npm
         with:
-          subject-name: ${{ steps.subject.outputs.name }}
-          subject-digest: ${{ steps.subject.outputs.digest }}
-      - name: Name the bundle after the tarball
-        env:
-          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
-          TARBALL: ${{ steps.subject.outputs.tarball }}
-        run: cp "$BUNDLE_PATH" "packed/$TARBALL.sigstore"
+          tarballs: packed/*.tgz
       - name: Upload provenance bundle
         uses: actions/upload-artifact@v7
         with:
