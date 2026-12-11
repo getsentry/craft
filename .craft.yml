@@ -15,6 +15,7 @@ artifactProvider:
         - craft-binary
         - craft-docs
         - craft-native
+        - craft-provenance
 preReleaseCommand: >-
   node -p "
     const {execSync} = require('child_process');
