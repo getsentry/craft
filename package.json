@@ -147,7 +147,7 @@
       "follow-redirects": "^1.16.2",
       "glob@>=9": "^14.0.2",
       "cross-spawn@<7.1.0": "^7.1.2",
-    "tar@<8": "^8.1.2"
+      "tar@<8": "^8.1.2"
     },
     "patchedDependencies": {
       "braces@3.0.3": "patches/braces@3.0.3.patch",
