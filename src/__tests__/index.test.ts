@@ -15,6 +15,8 @@ beforeAll(() => {
     console.log('Building craft binary for e2e tests...');
     execSync('pnpm build', {
       cwd: resolve(__dirname, '../..'),
+      // Keep test builds from uploading source maps to Sentry.
+      env: { ...process.env, SENTRY_AUTH_TOKEN: '' },
       stdio: 'inherit',
     });
   }
