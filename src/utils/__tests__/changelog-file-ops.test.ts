@@ -66,6 +66,30 @@ describe('findChangeset', () => {
     expect(findChangeset(markdown, version)).toEqual(null);
   });
 
+  test.each([['Unreleased'], ['Unreleased (v1)']])(
+    'falls back to a "%s" heading',
+    heading => {
+      const markdown = createFullChangelog('Changelog', [
+        { version: heading, body: 'hand-written notes' },
+        { version: '0.9.0', body: 'older' },
+      ]);
+      expect(findChangeset(markdown, 'v1.0.0', true)).toMatchObject({
+        name: 'Unreleased',
+        body: 'hand-written notes',
+      });
+    },
+  );
+
+  test.each([
+    ['without the fallback flag', 'Unreleased (v1)', false],
+    ['for other headings that start with Unreleased', 'Unreleased v1', true],
+  ])('does not fall back %s', (_testName, heading, fallback) => {
+    const markdown = createFullChangelog('Changelog', [
+      { version: heading, body: 'hand-written notes' },
+    ]);
+    expect(findChangeset(markdown, 'v1.0.0', fallback)).toEqual(null);
+  });
+
   test('returns correct startLine and endLine for first section', () => {
     // Line 1: # Changelog
     // Line 2: (empty)
@@ -214,6 +238,22 @@ describe('removeChangeset', () => {
       '',
     ].join('\n');
     expect(removeChangeset(fullChangelog, '0.9.0')).toEqual(expected);
+  });
+
+  test('removes a heading with trailing parenthetical content', () => {
+    const markdown = [
+      '# Changelog',
+      '',
+      '## Unreleased (v1)',
+      '',
+      'hand-written notes',
+      '',
+      '## 0.9.0',
+      '',
+      'older',
+    ].join('\n');
+    const expected = ['# Changelog', '', '## 0.9.0', '', 'older'].join('\n');
+    expect(removeChangeset(markdown, 'Unreleased')).toEqual(expected);
   });
 
   test('returns unchanged when header not found', () => {
