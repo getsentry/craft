@@ -40,6 +40,12 @@ changelog:
   policy: auto
 ```
 
+To write the notes for the next release by hand, put them under an
+`## Unreleased` heading. Craft keeps your text and renames the heading to the
+new version. If the section is empty, Craft fills it from commits. A label in
+parentheses, such as `## Unreleased (v1)` for a release branch, is allowed and
+dropped from the final heading.
+
 Auto mode uses `.github/release.yml` to categorize PRs. This file follows [GitHub's release.yml format](https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes#configuring-automatically-generated-release-notes) with Craft-specific extensions.
 
 See [AI summaries](../ai-summaries/) to add generated overviews on top of

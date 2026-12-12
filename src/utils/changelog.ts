@@ -672,6 +672,14 @@ function parseTokensToEntries(tokens: Token[]): ChangelogEntryItem[] | null {
 }
 
 /**
+ * Returns a changeset heading without trailing parenthetical content, such as
+ * a date in `1.2.3 (2024-01-01)` or a label in `Unreleased (v1)`.
+ */
+function getChangesetName(title: string): string {
+  return title.replace(/\(.*\)$/, '').trim();
+}
+
+/**
  * Extracts a specific changeset from a markdown document using the location info.
  *
  * @param markdown The full changelog markdown
@@ -681,8 +689,7 @@ function parseTokensToEntries(tokens: Token[]): ChangelogEntryItem[] | null {
 function extractChangeset(markdown: string, location: ChangesetLoc): Changeset {
   const bodyStart = location.startIndex + location.headingLength;
   const body = markdown.substring(bodyStart, location.endIndex).trim();
-  // Remove trailing parenthetical content (e.g., dates) from the title
-  const name = location.title.replace(/\(.*\)$/, '').trim();
+  const name = getChangesetName(location.title);
   const startLine = getLineNumber(markdown, location.startIndex);
   // endIndex points to the start of the next heading (or end of file).
   // We want the last line of the current section's content.
@@ -783,7 +790,7 @@ export function findChangeset(
   if (!changesetLoc && fallbackToUnreleased) {
     changesetLoc = locateChangeset(
       markdown,
-      match => match === DEFAULT_UNRELEASED_TITLE,
+      match => getChangesetName(match) === DEFAULT_UNRELEASED_TITLE,
     );
   }
 
@@ -797,7 +804,10 @@ export function findChangeset(
  * @returns The markdown string without the changeset with the provided header
  */
 export function removeChangeset(markdown: string, header: string): string {
-  const location = locateChangeset(markdown, match => match === header);
+  const location = locateChangeset(
+    markdown,
+    match => match === header || getChangesetName(match) === header,
+  );
   if (!location) {
     return markdown;
   }
