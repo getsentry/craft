@@ -7,6 +7,7 @@ export default tseslint.config(
     ignores: [
       'docs/**',
       'dist/**',
+      'attest-npm/dist/**',
       'node_modules/**',
       'coverage/**',
       '*.mjs',

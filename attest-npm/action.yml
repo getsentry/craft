@@ -1,0 +1,20 @@
+name: 'Craft Attest npm Packages'
+description: >
+  Sign npm tarballs with build provenance and write each Sigstore bundle to
+  <tarball>.sigstore, for Craft's npm target to publish with the package.
+
+inputs:
+  tarballs:
+    description: >
+      Newline-separated glob patterns of the npm tarballs to attest, as made
+      by `npm pack`. Each tarball gets its own bundle next to it.
+    required: false
+    default: '*.tgz'
+  github-token:
+    description: Token used to store the attestations in the repository.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: node24
+  main: dist/index.cjs

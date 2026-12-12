@@ -11,6 +11,8 @@
     "sentry-craft": "dist/craft"
   },
   "devDependencies": {
+    "@actions/attest": "^3.2.0",
+    "@actions/core": "^3.0.1",
     "@aws-sdk/client-lambda": "^3.984.0",
     "@eslint/js": "^9.17.0",
     "@google-cloud/storage": "^7.14.0",
@@ -79,6 +81,7 @@
     "build:fat": "tsc -p tsconfig.build.json",
     "build:watch": "tsc -p tsconfig.build.json --watch",
     "build": "node build.mjs",
+    "build:attest-npm": "node attest-npm/build.mjs",
     "precli": "pnpm build",
     "cli": "node -r source-map-support/register dist/craft",
     "clean": "rm -rf dist coverage",
@@ -143,7 +146,8 @@
       "esbuild@<0.28.1": "^0.28.1",
       "follow-redirects": "^1.16.2",
       "glob@>=9": "^14.0.2",
-      "cross-spawn@<7.1.0": "^7.1.2"
+      "cross-spawn@<7.1.0": "^7.1.2",
+      "tar@<8": "^8.1.2"
     },
     "patchedDependencies": {
       "braces@3.0.3": "patches/braces@3.0.3.patch",
