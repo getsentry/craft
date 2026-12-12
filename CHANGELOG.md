@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.18.1
+
+Auto mode now preserves release notes without duplicate versions, while test builds avoid local Sentry uploads and CI publishing remains intact.
+
+### Bug Fixes 🐛
+
+Auto mode handles labeled Unreleased sections while preserving notes and preventing duplicate version sections.
+
+- (changelog) Accept a label in the Unreleased heading by @BYK with @sentry-junior in [#1024](https://github.com/getsentry/craft/pull/1024)
+
+### Internal Changes 🔧
+
+Test builds skip source-map uploads when local SENTRY\_AUTH\_TOKEN exists; CI release builds continue uploading them.
+
+- Keep test builds from uploading source maps by @BYK with @sentry-junior in [#1025](https://github.com/getsentry/craft/pull/1025)
+
 ## 3.18.0
 
 Craft release tarballs now include npm provenance attestations, signatures, and private-repository support, strengthening verifiable distribution for developers.
