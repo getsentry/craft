@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.18.0
+
+Craft release tarballs now include npm provenance attestations, signatures, and private-repository support, strengthening verifiable distribution for developers.
+
+### New Features ✨
+
+Adds npm provenance attestations for Craft release tarballs, including signatures and private-repository support.
+
+- (actions) Add attest-npm action for build-time npm provenance by @BYK with @sentry-junior in [#1023](https://github.com/getsentry/craft/pull/1023)
+
 ## 3.17.1
 
 Package publication now carries verifiable build context and shares attestations across destinations, while failed verification prevents releases from being published.
