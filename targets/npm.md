@@ -143,27 +143,31 @@ npm accepts a bundle only when:
 - the subject’s `sha512` digest matches the published tarball
 - the `repository` in the package’s `package.json` points at the repository that signed it, as with npm’s own provenance
 
-For example, with [`actions/attest-build-provenance`](https://github.com/actions/attest-build-provenance), run once per tarball:
+The `getsentry/craft/attest-npm` action does this for you. Run it in the job that packs the tarballs, then upload the bundles it writes next to them with your other artifacts:
 
 ```yaml
 permissions:
+  contents: read
   id-token: write
   attestations: write
 
 
 steps:
-  - id: digest
-    run: echo "sha512=$(sha512sum sentry-browser-1.0.0.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-  - id: attest
-    uses: actions/attest-build-provenance@v4
+  # ... build and `npm pack` ...
+  - uses: getsentry/craft/attest-npm@v3
     with:
-      subject-name: pkg:npm/%40sentry/browser@1.0.0
-      subject-digest: sha512:${{ steps.digest.outputs.sha512 }}
-  - env:
-      BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
-    run: cp "$BUNDLE_PATH" sentry-browser-1.0.0.tgz.sigstore
+      # Newline-separated globs; defaults to `*.tgz`
+      tarballs: packages/*/*.tgz
+  - uses: actions/upload-artifact@v7
+    with:
+      name: npm-packages
+      path: |
+        packages/*/*.tgz
+        packages/*/*.tgz.sigstore
 ```
 
+
+It reads each tarball’s name and version from its `package.json`, attests it with its own single-subject bundle, and writes `<tarball>.sigstore`. Run it only on the builds you publish, such as pushes to your release branches: pull requests from forks get no `id-token`.
 
 Provenance bundles are not supported when Craft falls back to `yarn publish`. With OIDC trusted publishing, they need npm >= 11.20.0 (or >= 12.1.0 on npm 12): older versions ignore the bundle and upload provenance generated in the publish environment, so Craft stops with an error instead.
 
