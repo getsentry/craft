@@ -1,0 +1,45 @@
+name: 'Craft Affected Workspaces'
+description: >
+  List the release workspaces that the triggering change affects, with
+  `craft workspace affected`, such as to build only the packages a commit
+  changes. Needs a checkout with the full history (`fetch-depth: 0`).
+
+inputs:
+  base:
+    description: >
+      Revision to compare HEAD against. Defaults to the base of a pull
+      request, the previous head of a pushed branch, or the default branch for
+      a new branch. Other events, and a base that is not in the checkout, such
+      as the old head of a force-pushed branch, list every workspace.
+    required: false
+    default: ${{ github.event.pull_request.base.sha || (github.event_name == 'push' && (github.event.created && format('origin/{0}', github.event.repository.default_branch) || github.event.before)) || '' }}
+  craft_version:
+    description: Version of Craft to run. Defaults to the version of this action.
+    required: false
+    default: ''
+
+outputs:
+  workspaces:
+    description: JSON array of the affected workspace names.
+    value: ${{ steps.affected.outputs.workspaces }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Craft
+      shell: bash
+      env:
+        CRAFT_VERSION_INPUT: ${{ inputs.craft_version }}
+        ACTION_REF: ${{ github.action_ref }}
+        CRAFT_ROOT: ${{ github.action_path }}/..
+      run: |
+        set -euo pipefail
+        CRAFT_VERSION="$(bash "$CRAFT_ROOT/.github/scripts/resolve-craft-version.sh" "$CRAFT_VERSION_INPUT" "$ACTION_REF" "$CRAFT_ROOT")"
+        CRAFT_DRY_RUN= DRY_RUN= bash "$CRAFT_ROOT/install" --version "$CRAFT_VERSION" --install-dir "$RUNNER_TEMP/craft-bin"
+
+    - name: List affected workspaces
+      id: affected
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+      run: craft workspace affected --base "$BASE"

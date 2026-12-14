@@ -17,6 +17,7 @@ installed version.
 | [`craft config`](#craft-config) | Print the parsed and validated configuration as JSON |
 | [`craft artifacts <command>`](#craft-artifacts) | List or download artifacts. Aliases: `a`, `artifact` |
 | [`craft workspace list`](#craft-workspace) | List release workspaces as a JSON array |
+| [`craft workspace affected --base REV`](#craft-workspace) | List the release workspaces that changes since a revision affect, as a JSON array |
 | `craft setup` | Install shell completions and agent skills. See [Installation](../installation/#shell-completion) |
 | `craft completion [shell]` | Print a shell completion script |
 | `craft update [version]` | Update a standalone executable. See [Installation](../installation/#updating-a-standalone-installation) |
@@ -135,6 +136,10 @@ craft artifacts download -r <sha> [NAME..]
 
 `craft workspace list` prints every concrete [release workspace](../workspaces/)
 path as a JSON array, with glob patterns expanded.
+
+`craft workspace affected --base <rev> [--head <rev>]` prints the workspaces
+that the changes from `--base` to `--head` (default `HEAD`) affect. See
+[Build only affected workspaces](../workspaces/#build-only-affected-workspaces).
 
 ## Dry-run mode
 
