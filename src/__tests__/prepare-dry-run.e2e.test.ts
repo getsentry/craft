@@ -470,7 +470,7 @@ describe('prepare --dry-run e2e', () => {
     expect((await git.branchLocal()).all).not.toContain('release/1.0.1');
   }, 60000);
 
-  test('allows a different remote release branch', async () => {
+  test('stops while another release is pending', async () => {
     tempDir = await createTestRepo();
     // eslint-disable-next-line no-restricted-syntax -- Test setup needs direct git access
     const git = simpleGit(tempDir);
@@ -481,6 +481,32 @@ describe('prepare --dry-run e2e', () => {
     await git.checkout(currentBranch);
     await git.deleteLocalBranch('release/1.0.10');
 
+    const result = await runCliExpectFailure(tempDir, [
+      'prepare',
+      '1.0.1',
+      '--dry-run',
+      '--no-input',
+    ]);
+
+    expect(result.code).toBe(1);
+    expect(result.stdout + result.stderr).toContain(
+      'Another release is already pending on remote "origin": "release/1.0.10" has no release tag.',
+    );
+    expect((await git.branchLocal()).all).not.toContain('release/1.0.1');
+  }, 60000);
+
+  test('allows a kept release branch of a tagged release', async () => {
+    tempDir = await createTestRepo();
+    // eslint-disable-next-line no-restricted-syntax -- Test setup needs direct git access
+    const git = simpleGit(tempDir);
+    const currentBranch = (await git.status()).current!;
+
+    await git.checkoutLocalBranch('release/1.0.0');
+    await git.push('origin', 'release/1.0.0');
+    await git.checkout(currentBranch);
+    await git.deleteLocalBranch('release/1.0.0');
+    await git.push('origin', 'refs/tags/1.0.0');
+
     const { stdout, stderr } = await execFileAsync(
       CLI_BIN,
       ['prepare', '1.0.1', '--dry-run', '--no-input'],
@@ -490,6 +516,32 @@ describe('prepare --dry-run e2e', () => {
     expect(stdout + stderr).toContain(
       'Created a new release branch: "release/1.0.1"',
     );
+  }, 60000);
+
+  test('stops before preparing a version tagged only on the remote', async () => {
+    tempDir = await createTestRepo();
+    // eslint-disable-next-line no-restricted-syntax -- Test setup needs direct git access
+    const git = simpleGit(tempDir);
+    const outputPath = join(tempDir, 'github-output');
+
+    // A release that finished after this checkout was made: the remote has
+    // its tag, and the local repository does not.
+    await git.addTag('1.0.1');
+    await git.push('origin', 'refs/tags/1.0.1');
+    await git.tag(['-d', '1.0.1']);
+
+    const result = await runCliExpectFailure(
+      tempDir,
+      ['prepare', '1.0.1', '--dry-run', '--no-input'],
+      { ...CLI_ENV, GITHUB_OUTPUT: outputPath },
+    );
+
+    expect(result.code).toBe(1);
+    expect(result.stdout + result.stderr).toContain(
+      'Tag "1.0.1" already exists on remote "origin". Version 1.0.1 is already released.',
+    );
+    expect(existsSync(outputPath)).toBe(false);
+    expect((await git.branchLocal()).all).not.toContain('release/1.0.1');
   }, 60000);
 
   test('emits the release branch targets, not the default branch ones', async () => {

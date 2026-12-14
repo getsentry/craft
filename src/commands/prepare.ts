@@ -217,17 +217,29 @@ export function checkVersionOrPart(argv: Arguments<any>, _opt: any): boolean {
 }
 
 /**
- * Verifies that no push destination has the release branch.
+ * Verifies on every push destination that no release is pending and that the
+ * new version was not released yet.
+ *
+ * A release branch is the release lock: prepare pushes it with an
+ * expected-absent lease, and publish deletes it after the merge. A release
+ * branch whose version has a tag is a finished release whose branch was kept,
+ * so only untagged ones are pending. Publish pushes the tag before it deletes
+ * the branch, so this lists branches before tags: a release that finishes
+ * between the two reads shows up as tagged, never as missing.
+ *
+ * The local checkout's tags can be stale, so both reads are live.
  *
  * @param git Local git client
  * @param remoteName Git remote used for the release
- * @param branchName Release branch to check
+ * @param branchPrefix Prefix of release branch names
+ * @param tagPrefix Prefix of release tag names
  * @param newVersion Version we are releasing
  */
-async function checkRemoteReleaseBranch(
+async function checkRemoteReleaseState(
   git: SimpleGit,
   remoteName: string,
-  branchName: string,
+  branchPrefix: string,
+  tagPrefix: string,
   newVersion: string,
 ): Promise<void> {
   const inspectionError = `Failed to inspect push destinations for remote "${remoteName}".`;
@@ -242,17 +254,58 @@ async function checkRemoteReleaseBranch(
     throw new ConfigurationError(inspectionError);
   }
 
-  for (const pushUrl of pushUrls) {
-    const remoteBranchHead = await git
-      .listRemote(['--heads', '--', pushUrl, `refs/heads/${branchName}`])
+  // Returns what follows `refPrefix` in the names of the matching refs.
+  const listRefSuffixes = async (
+    pushUrl: string,
+    kind: '--heads' | '--tags',
+    refPrefix: string,
+  ): Promise<string[]> => {
+    const output = await git
+      .listRemote([kind, '--', pushUrl, `${refPrefix}*`])
       .catch(() => {
         throw new ConfigurationError(inspectionError);
       });
-    if (remoteBranchHead.trim()) {
+    return output
+      .split(/\r?\n/)
+      .map(line => line.split('\t')[1] || '')
+      .filter(ref => ref.startsWith(refPrefix))
+      .map(ref => ref.slice(refPrefix.length).replace(/\^\{\}$/, ''));
+  };
+
+  for (const pushUrl of pushUrls) {
+    const branchVersions = (
+      await listRefSuffixes(pushUrl, '--heads', `refs/heads/${branchPrefix}/`)
+    ).filter(isValidVersion);
+    const releasedVersions = new Set(
+      await listRefSuffixes(pushUrl, '--tags', `refs/tags/${tagPrefix}`),
+    );
+
+    if (releasedVersions.has(newVersion)) {
       throw new ConfigurationError(
-        `Release branch "${branchName}" already exists on remote "${remoteName}". ` +
+        `Tag "${tagPrefix}${newVersion}" already exists on remote "${remoteName}". ` +
+          `Version ${newVersion} is already released. ` +
+          'Prepare a newer version from a revision that includes it.',
+      );
+    }
+
+    const pending = branchVersions.filter(
+      version => !releasedVersions.has(version),
+    );
+    if (pending.includes(newVersion)) {
+      throw new ConfigurationError(
+        `Release branch "${branchPrefix}/${newVersion}" already exists on remote "${remoteName}". ` +
           `A release for version ${newVersion} is already pending. ` +
           'Resume and publish it before preparing another release.',
+      );
+    }
+    if (pending.length > 0) {
+      const branches = pending
+        .map(version => `"${branchPrefix}/${version}"`)
+        .join(', ');
+      throw new ConfigurationError(
+        `Another release is already pending on remote "${remoteName}": ` +
+          `${branches} has no release tag. ` +
+          'Publish it before preparing another release.',
       );
     }
   }
@@ -850,7 +903,13 @@ export async function prepareMain(argv: PrepareOptions): Promise<any> {
     config.releaseBranchPrefix || DEFAULT_RELEASE_BRANCH_NAME;
   const branchName = `${branchPrefix}/${newVersion}`;
 
-  await checkRemoteReleaseBranch(git, argv.remote, branchName, newVersion);
+  await checkRemoteReleaseState(
+    git,
+    argv.remote,
+    branchPrefix,
+    getGitTagPrefix(),
+    newVersion,
+  );
 
   // Emit resolved version for GitHub Actions
   setGitHubActionsOutput('version', newVersion);
