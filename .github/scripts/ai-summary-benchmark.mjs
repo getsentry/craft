@@ -57,8 +57,9 @@ export const BASELINE_MODELS = ['gpt-5.4-nano', 'gpt-5.6-luna-utility'];
 
 /**
  * Picks the chat models to benchmark from Copilot's model list: enabled,
- * reachable through an endpoint Craft speaks, and at most `maxMultiplier`
- * premium requests per call. Baseline models also run on the base build.
+ * offered in the model picker (or a baseline), reachable through an endpoint
+ * Craft speaks, and at most `maxMultiplier` premium requests per call.
+ * Baseline models also run on the base build.
  */
 export function selectModels(models, { maxMultiplier, filter }) {
   const pattern = filter ? new RegExp(filter, 'i') : undefined;
@@ -76,6 +77,8 @@ export function selectModels(models, { maxMultiplier, filter }) {
       seen.has(model.id) ||
       model.capabilities?.type !== 'chat' ||
       model.policy?.state === 'disabled' ||
+      (model.model_picker_enabled === false &&
+        !BASELINE_MODELS.includes(model.id)) ||
       !endpoint ||
       multiplier > maxMultiplier ||
       (pattern && !pattern.test(model.id))
@@ -273,6 +276,17 @@ function required(name) {
 async function main(command) {
   if (command === 'models') {
     const models = await listModels(required('GITHUB_TOKEN'));
+    for (const model of models)
+      console.log(
+        [
+          model.id,
+          model.capabilities?.type,
+          `x${model.billing?.multiplier ?? 0}`,
+          model.model_picker_enabled ? 'picker' : 'hidden',
+          model.policy?.state ?? 'no policy',
+          (model.supported_endpoints ?? []).join(','),
+        ].join('  '),
+      );
     const matrix = selectModels(models, {
       maxMultiplier: Number(process.env.MAX_MULTIPLIER || '1'),
       filter: process.env.MODEL_FILTER,

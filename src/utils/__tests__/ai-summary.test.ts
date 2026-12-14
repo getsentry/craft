@@ -1567,7 +1567,6 @@ describe('hierarchical HTTP changelog summaries', () => {
     'response-repetition',
     'response-json',
     'important-missing',
-    'important-duplicate',
   ] as const)(
     'repairs %s once using the same source and schema',
     async reason => {
@@ -1754,6 +1753,45 @@ describe('hierarchical HTTP changelog summaries', () => {
         { ...config, minItems: 0 },
       ),
     ).toBeNull();
+  });
+
+  it('combines facts that repeat a source ID instead of failing', async () => {
+    requestMock.mockImplementation(async request => {
+      const input = JSON.parse(request.input);
+      const output = modelResponse(request);
+      if (input.level === 'scope')
+        for (const digest of Object.values(output.summaries))
+          digest.importantChanges = [
+            { id: 'g:item:0', summary: 'Login now requires a token.' },
+            { id: 'g:item:0', summary: 'Set --token to keep scripts working.' },
+          ];
+      return output;
+    });
+    expect(
+      await summarizeChangelog(
+        [
+          {
+            id: 'a',
+            title: 'Breaking',
+            groups: [
+              { id: 'g', title: 'G', items: ['Breaking change: login'] },
+            ],
+          },
+        ],
+        { ...config, minItems: 0 },
+      ),
+    ).not.toBeNull();
+    const category = requestMock.mock.calls
+      .map(([request]) => JSON.parse(request.input))
+      .find(input => input.level === 'category');
+    expect(category.nodes[0].parts[0].importantChanges).toEqual([
+      {
+        id: 'g:item:0',
+        summary:
+          'Login now requires a token. Set --token to keep scripts working.',
+      },
+    ]);
+    expect(requestMock).toHaveBeenCalledTimes(3);
   });
 
   it.each([401, 402, 429, 503])(

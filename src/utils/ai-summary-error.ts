@@ -23,7 +23,6 @@ export type SummaryFailureReason =
   | 'part-coverage'
   | 'important-missing'
   | 'important-unknown'
-  | 'important-duplicate'
   | 'unsafe-claim'
   | 'request-budget'
   | 'input-budget'

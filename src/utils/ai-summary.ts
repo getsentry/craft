@@ -148,6 +148,23 @@ function importantCoverage(parts: Part[]) {
   return { carried, allowed, required };
 }
 
+/**
+ * Combine facts that repeat a source ID instead of rejecting the response.
+ * Facts are an internal ledger for parent levels, never displayed, so a
+ * combined fact over the length limit is cut at the limit.
+ */
+function mergeFacts(facts: Fact[]): Fact[] {
+  const merged = new Map<string, string>();
+  for (const { id, summary } of facts) {
+    const previous = merged.get(id);
+    merged.set(id, previous ? `${previous} ${summary}` : summary);
+  }
+  return [...merged].map(([id, summary]) => ({
+    id,
+    summary: Array.from(summary).slice(0, MAX_TEXT_LENGTH).join(''),
+  }));
+}
+
 /** Recognize explicit migration settings/flags, not ordinary test setup. */
 function migrationTerms(text: string): string[] {
   const actions =
@@ -493,9 +510,8 @@ class SummaryAttempt {
             throw new SummaryFailure('part-coverage');
         }
         const { carried, allowed, required } = importantCoverage(parts);
+        digest.importantChanges = mergeFacts(digest.importantChanges);
         const facts = new Set(digest.importantChanges.map(fact => fact.id));
-        if (facts.size !== digest.importantChanges.length)
-          throw new SummaryFailure('important-duplicate');
         if ([...facts].some(id => !allowed.has(id)))
           throw new SummaryFailure('important-unknown');
         if ([...required].some(id => !facts.has(id)))
@@ -543,7 +559,6 @@ class SummaryAttempt {
           'part-coverage',
           'important-missing',
           'important-unknown',
-          'important-duplicate',
           'unsafe-claim',
         ].includes(error.reason)
       ) {

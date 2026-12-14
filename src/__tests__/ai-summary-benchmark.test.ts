@@ -11,13 +11,14 @@ const load = async () => import(pathToFileURL(scriptPath).href);
 
 const chat = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
+  model_picker_enabled: true,
   capabilities: { type: 'chat' },
   supported_endpoints: ['/responses', '/chat/completions'],
   billing: { multiplier: 0 },
   ...extra,
 });
 
-test('selects reachable, affordable chat models and runs baselines on both builds', async () => {
+test('selects reachable, affordable picker models and runs baselines on both builds', async () => {
   const { selectModels } = await load();
   const matrix = selectModels(
     [
@@ -27,6 +28,8 @@ test('selects reachable, affordable chat models and runs baselines on both build
       chat('disabled', { policy: { state: 'disabled' } }),
       chat('embedding', { capabilities: { type: 'embeddings' } }),
       chat('no-endpoint', { supported_endpoints: ['/v1/messages'] }),
+      chat('legacy', { model_picker_enabled: false }),
+      chat('gpt-5.6-luna-utility', { model_picker_enabled: false }),
       chat('gpt-5.4-nano'),
     ],
     { maxMultiplier: 1 },
@@ -46,6 +49,16 @@ test('selects reachable, affordable chat models and runs baselines on both build
       model: 'claude-haiku',
       endpoint: 'https://api.githubcopilot.com/chat/completions',
       variant: 'head',
+    },
+    {
+      model: 'gpt-5.6-luna-utility',
+      endpoint: 'https://api.githubcopilot.com/responses',
+      variant: 'head',
+    },
+    {
+      model: 'gpt-5.6-luna-utility',
+      endpoint: 'https://api.githubcopilot.com/responses',
+      variant: 'base',
     },
   ]);
 });

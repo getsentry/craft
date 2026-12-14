@@ -64,7 +64,8 @@ jobs:
       copilot-requests: write
     strategy:
       fail-fast: false
-      max-parallel: 4
+      # Copilot rate-limits parallel calls from one token (HTTP 429).
+      max-parallel: 2
       matrix: ${{ fromJSON(needs.models.outputs.matrix) }}
     steps:
       # The benchmark script always comes from this branch; the Craft build
