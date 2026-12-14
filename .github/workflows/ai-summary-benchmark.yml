@@ -1,11 +1,15 @@
 name: AI Summary Benchmark
 
-# Compares AI changelog summaries across Copilot models on real releases.
-# Run it on a pull request by adding the `ai-summary-benchmark` label (remove
-# and re-add it to run again), or from the Actions tab on any branch.
+# Compares AI changelog summaries across Copilot models on real releases. It
+# runs on pull requests that change summary generation or this benchmark, and
+# from the Actions tab on any branch.
 on:
   pull_request:
-    types: [labeled]
+    paths:
+      - src/utils/ai-summary.ts
+      - src/utils/ai-provider.ts
+      - .github/scripts/ai-summary-benchmark.mjs
+      - .github/workflows/ai-summary-benchmark.yml
   workflow_dispatch:
     inputs:
       max_multiplier:
@@ -27,8 +31,7 @@ jobs:
     # Fork PRs get no Copilot access, so only same-repository branches run.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.label.name == 'ai-summary-benchmark' &&
-      github.event.pull_request.head.repo.full_name == github.repository)
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
