@@ -138,14 +138,14 @@ test('renders a table row per run and prose only for kept summaries', async () =
       model: 'm',
       variant: 'head',
       ok: false,
-      failure: 'stage=release; reason=response-words',
+      failure: 'stage=release; reason=response-words \\ |',
       seconds: 5,
       requests: 2,
       prose: [],
     },
   ]);
   expect(report).toContain(
-    `| m (head) | ✅ 12s, 4 calls | ❌ stage=release; reason=response-words (5s) | not run |`,
+    `| m (head) | ✅ 12s, 4 calls | ❌ stage=release; reason=response-words \\\\ \\| (5s) | not run |`,
   );
   expect(report).toContain('> Summary | with pipe.');
   expect(report.match(/<details>/g)).toHaveLength(1);

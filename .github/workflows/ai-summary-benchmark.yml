@@ -58,14 +58,15 @@ jobs:
     name: ${{ matrix.model }} (${{ matrix.variant }})
     needs: models
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       copilot-requests: write
     strategy:
       fail-fast: false
-      # Copilot rate-limits parallel calls from one token (HTTP 429).
-      max-parallel: 2
+      # Copilot rate-limits bursts from one token (HTTP 429), so run one
+      # model at a time.
+      max-parallel: 1
       matrix: ${{ fromJSON(needs.models.outputs.matrix) }}
     steps:
       # The benchmark script always comes from this branch; the Craft build

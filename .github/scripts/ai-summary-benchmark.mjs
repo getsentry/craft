@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const execFileAsync = promisify(execFile);
 
@@ -148,6 +149,24 @@ async function checkout(repo, root) {
   return directory;
 }
 
+const RATE_LIMIT_ATTEMPTS = 4;
+const RATE_LIMIT_WAIT = 90_000;
+
+async function runCraft(craft, args, cwd) {
+  const started = Date.now();
+  let output;
+  try {
+    output = await execFileAsync(craft, args, {
+      cwd,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+  } catch (error) {
+    output = { stdout: '', stderr: `${error.stderr ?? ''}\n${error.message}` };
+  }
+  const seconds = Math.round((Date.now() - started) / 1000);
+  return parseRun({ ...output, seconds });
+}
+
 async function runFixtures({ craft, model, endpoint, variant, outDir }) {
   const root = await mkdtemp(join(tmpdir(), 'ai-summary-benchmark-'));
   await mkdir(outDir, { recursive: true });
@@ -172,24 +191,17 @@ async function runFixtures({ craft, model, endpoint, variant, outDir }) {
       endpoint,
       ...(fixture.workspace ? ['--workspace', fixture.workspace] : []),
     ];
-    const started = Date.now();
-    let output;
-    try {
-      output = await execFileAsync(craft, args, {
-        cwd: checkouts.get(fixture.repo),
-        maxBuffer: 64 * 1024 * 1024,
-      });
-    } catch (error) {
-      output = {
-        stdout: '',
-        stderr: `${error.stderr ?? ''}\n${error.message}`,
-      };
+    let result;
+    // Copilot rate-limits bursts from one token. Craft never retries, so wait
+    // and rerun the fixture instead of scoring the limit as a model failure.
+    for (let attempt = 1; attempt <= RATE_LIMIT_ATTEMPTS; attempt++) {
+      result = await runCraft(craft, args, checkouts.get(fixture.repo));
+      console.log(
+        `${fixture.name}: ${result.ok ? 'ok' : `failed (${result.failure})`}, ${result.requests} requests, ${result.seconds}s`,
+      );
+      if (!result.failure?.includes('HTTP 429')) break;
+      if (attempt < RATE_LIMIT_ATTEMPTS) await sleep(RATE_LIMIT_WAIT * attempt);
     }
-    const seconds = Math.round((Date.now() - started) / 1000);
-    const result = parseRun({ ...output, seconds });
-    console.log(
-      `${fixture.name}: ${result.ok ? 'ok' : `failed (${result.failure})`}, ${result.requests} requests, ${seconds}s`,
-    );
     results.push({ fixture: fixture.name, model, variant, ...result });
   }
   const file = join(
@@ -199,7 +211,7 @@ async function runFixtures({ craft, model, endpoint, variant, outDir }) {
   await writeFile(file, JSON.stringify(results, null, 2));
 }
 
-const escapeCell = text => text.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const escapeCell = text => text.replace(/[\\|]/g, '\\$&').replace(/\n/g, ' ');
 
 /** Renders all runs as one table plus the generated prose per fixture. */
 export function renderReport(results) {
