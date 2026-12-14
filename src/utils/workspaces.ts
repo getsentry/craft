@@ -24,6 +24,12 @@ export interface WorkspacePackage {
   hasPublicAccess: boolean;
   /** Dependencies that are also workspace packages */
   workspaceDependencies: string[];
+  /**
+   * devDependencies that are also workspace packages. Building the package
+   * needs them, but publishing it does not. Only pnpm, npm, and Yarn discovery
+   * sets them.
+   */
+  workspaceDevDependencies?: string[];
 }
 
 /** Result of workspace discovery */
@@ -144,6 +150,9 @@ async function resolveWorkspaceGlobs(
     workspaceDependencies: getAllDependencyNames(packageJson).filter(dep =>
       workspaceNames.has(dep),
     ),
+    workspaceDevDependencies: Object.keys(
+      packageJson.devDependencies || {},
+    ).filter(dep => workspaceNames.has(dep)),
   }));
 }
 

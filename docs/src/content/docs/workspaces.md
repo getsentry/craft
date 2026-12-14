@@ -324,6 +324,52 @@ and posts a single comment or status that names each of those workspaces with
 its version bump. Running `craft changelog --pr <number>` without a workspace
 does the same.
 
+### Build only affected workspaces
+
+`craft workspace affected` lists the workspaces that a change affects, so CI
+can build and test only those:
+
+```shell
+$ craft workspace affected --base origin/main
+[
+    "packages/cli"
+]
+```
+
+A workspace is affected when its changelog would list the change, by the same
+path rules as [workspace-aware changelogs](#workspace-aware-changelogs),
+including `includePaths` and `unownedPaths`. It is also affected when its
+package depends on a changed pnpm, npm, or Yarn workspace package, through
+`dependencies`, `devDependencies`, `peerDependencies`, or
+`optionalDependencies`, directly or through other workspace packages. So a
+change to an unreleased shared package affects every workspace that uses it.
+An empty `--base`, or one that is not a commit in the repository, lists every
+workspace.
+
+The `getsentry/craft/affected-workspaces` action runs it with the right base
+for the triggering event: the base of a pull request, the previous head of a
+pushed branch, or the default branch for a new branch. Other events, such as
+`workflow_dispatch`, list every workspace. It needs the full history:
+
+```yaml
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      workspaces: ${{ steps.affected.outputs.workspaces }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: affected
+        uses: getsentry/craft/affected-workspaces@v3
+  build-cli:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.workspaces), 'packages/cli')
+    # ...
+```
+
 ## Known limitations
 
 - GitHub tracks a single "Latest" release per repository, so the badge can move
