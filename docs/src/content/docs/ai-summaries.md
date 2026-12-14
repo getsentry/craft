@@ -138,10 +138,13 @@ Credentials, source content and provider bodies are omitted.
 ## How summaries are generated
 
 Lower-level digests are reused for parent summaries even when hidden. Each
-parent makes an AI synthesis call over its child digests. The release overview
-is one or two short sentences covering the themes across every category, rather
-than joined category summaries. Scopes explain concrete changes and options;
-categories synthesize their useful outcomes in a brief sentence, even when a
+parent makes an AI synthesis call over its child digests. Summaries lead with
+what users notice and mention internal-only work, such as CI, tests, refactors
+or dependency bumps, only when it changes what users see or nothing else
+changed. The release overview is one or two short sentences that name the most
+important change and call out breaking changes first, rather than joined
+category summaries. Scopes explain what users see or must do; categories name
+the one or two changes that matter most in a brief sentence, even when a
 category has only one scope. Category and release prose use fixed word/character
 limits so already brief child digests do not force incomplete sentences. Copying
 eight consecutive child words triggers a bounded repair.
@@ -153,7 +156,7 @@ risks and applicability conditions can stay precise. These category calls also
 receive bounded original PR context for critical entries, since a child digest
 can omit migration details. Context excerpts do not increase entry counts.
 Recognized explicit migration settings (such as an empty-string opt-out) and
-required CLI flags must survive in detailed guidance, including intermediate
+required CLI flags from breaking and security entries must survive in detailed guidance, including intermediate
 reduction rounds; missing operational terms trigger the same bounded
 repair/fallback. Ordinary test-setup instructions do not impose these constraints.
 Release overviews still condense those categories; critical facts remain in the

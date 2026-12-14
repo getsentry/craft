@@ -343,6 +343,31 @@ describe('hierarchical HTTP changelog summaries', () => {
     expect(schema.description).not.toContain('fixture.mode');
   });
 
+  it('does not force exact wording from ordinary entries', async () => {
+    const input = [
+      {
+        id: 'fixes',
+        title: 'Bug Fixes',
+        groups: [
+          {
+            id: 'g',
+            title: 'Targets',
+            items: ['Fix target selection in nested workspaces'],
+            descriptions: {
+              0: 'Targets no longer inherit the root list, so projects that relied on it must set limitToTarget: false.',
+            },
+          },
+        ],
+      },
+    ];
+    expect(
+      await summarizeChangelog(input, { ...config, minItems: 0 }),
+    ).not.toBeNull();
+    const node = JSON.parse(requestMock.mock.calls[0][0].input).nodes[0];
+    expect(node.parts[0].important).toBe(false);
+    expect(node.parts[0].requiredTerms).toEqual([]);
+  });
+
   it('retains bounded original migration conditions when a child digest omits them', async () => {
     const description =
       "Tag-derived projects must set preReleaseCommand: '' when versions live outside project files.";
