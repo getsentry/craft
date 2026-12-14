@@ -29,7 +29,7 @@ changelog:
 | `timeout` | `120` | Total generation budget in seconds: `0` for no total limit, otherwise at least `30`. Raise it for long changelogs, especially with `scope` and `category` levels; a run that runs out reports `reason=deadline` and keeps the original entries. |
 | `style` | Neutral | Optional writing guidance (1–500 characters), applied at every level. Facts, coverage, length and plain-text safeguards still apply. |
 | `llm.endpoint` | `https://api.githubcopilot.com/responses` | Full POST URL; HTTPS required except loopback HTTP. |
-| `llm.model` | `gpt-5.4-nano` | Model ID supported by the endpoint and credential. |
+| `llm.model` | `gpt-5.6-luna-utility` | Model ID supported by the endpoint and credential. |
 | `llm.apiKeyEnv` | `GITHUB_TOKEN` | Name of the environment variable containing the token. Never put the token in configuration or CLI arguments. |
 
 For short changelogs, keep the default `levels: [release]` and `minItems: 5` to add an overview while leaving the original entries expanded. Selecting all levels with `minItems: 0` explicitly summarizes even one-entry groups.
