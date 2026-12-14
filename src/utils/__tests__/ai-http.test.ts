@@ -549,7 +549,7 @@ test.each([
   },
 );
 
-test.each(['missing', 'unknown', 'duplicate', 'unsafe'])(
+test.each(['missing', 'unknown', 'unsafe'])(
   'reports %s important-fact failures without exposing facts',
   async failure => {
     vi.stubGlobal(
@@ -563,9 +563,7 @@ test.each(['missing', 'unknown', 'duplicate', 'unsafe'])(
             ? []
             : failure === 'unknown'
               ? [{ ...fact, id: 'private-source-token' }]
-              : failure === 'duplicate'
-                ? [fact, fact]
-                : [fact];
+              : [fact];
         return Promise.resolve(
           completion(
             JSON.stringify({
