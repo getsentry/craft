@@ -162,7 +162,7 @@ describe('validateConfiguration', () => {
     expect(getChangelogConfig().aiSummary).toEqual({
       llm: {
         endpoint: 'https://api.githubcopilot.com/responses',
-        model: 'gpt-5.4-nano',
+        model: 'gpt-5.6-luna-utility',
         apiKeyEnv: 'GITHUB_TOKEN',
       },
       minItems: 5,

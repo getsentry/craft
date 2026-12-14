@@ -368,7 +368,7 @@ export const AiSummaryLlmSchema = strictObject({
   ),
   model: optional(
     pipe(string(), trim(), minLength(1), maxLength(200)),
-    'gpt-5.4-nano',
+    'gpt-5.6-luna-utility',
   ),
   apiKeyEnv: optional(AiSummaryApiKeyEnvSchema, 'GITHUB_TOKEN'),
 });
