@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.19.0
+
+AI summaries now focus on user-facing changes, workspace reports support JSON workflows, and craft prepare prevents duplicate releases with one pending release per workspace.
+
+### New Features ✨
+
+AI summaries now emphasize user-facing changes, while craft workspace affected reports affected workspaces as JSON for workflows.
+
+- (changelog) Focus AI summaries on user-facing changes by @MathurAditya724 with @sentry-junior in [#1026](https://github.com/getsentry/craft/pull/1026)
+- (workspace) List the workspaces a change affects by @sentry-junior in [#1027](https://github.com/getsentry/craft/pull/1027)
+
+### Bug Fixes 🐛
+
+craft prepare checks live remote tags to prevent duplicate releases and allow one pending release per workspace.
+
+- (prepare) Hold one pending release at a time and check remote tags by @BYK with @sentry-junior in [#1028](https://github.com/getsentry/craft/pull/1028)
+
 ## 3.18.1
 
 Auto mode now preserves release notes without duplicate versions, while test builds avoid local Sentry uploads and CI publishing remains intact.
