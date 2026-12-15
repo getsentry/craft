@@ -63,7 +63,7 @@ test.each(['false', 'true'])(
       },
     });
     expect(JSON.parse(options.body)).toMatchObject({
-      model: 'gpt-5.4-nano',
+      model: 'gpt-5.6-luna-utility',
       stream: false,
       max_completion_tokens: 8192,
       messages: [
@@ -312,7 +312,7 @@ test.each(['false', 'true'])(
     });
     const body = JSON.parse(fetch.mock.calls[0][1].body);
     expect(body).toMatchObject({
-      model: 'gpt-5.4-nano',
+      model: 'gpt-5.6-luna-utility',
       stream: false,
       store: false,
       max_output_tokens: 8192,
@@ -549,7 +549,7 @@ test.each([
   },
 );
 
-test.each(['missing', 'unknown', 'duplicate', 'unsafe'])(
+test.each(['missing', 'unknown', 'unsafe'])(
   'reports %s important-fact failures without exposing facts',
   async failure => {
     vi.stubGlobal(
@@ -563,9 +563,7 @@ test.each(['missing', 'unknown', 'duplicate', 'unsafe'])(
             ? []
             : failure === 'unknown'
               ? [{ ...fact, id: 'private-source-token' }]
-              : failure === 'duplicate'
-                ? [fact, fact]
-                : [fact];
+              : [fact];
         return Promise.resolve(
           completion(
             JSON.stringify({

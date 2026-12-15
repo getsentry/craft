@@ -343,6 +343,31 @@ describe('hierarchical HTTP changelog summaries', () => {
     expect(schema.description).not.toContain('fixture.mode');
   });
 
+  it('does not force exact wording from ordinary entries', async () => {
+    const input = [
+      {
+        id: 'fixes',
+        title: 'Bug Fixes',
+        groups: [
+          {
+            id: 'g',
+            title: 'Targets',
+            items: ['Fix target selection in nested workspaces'],
+            descriptions: {
+              0: 'Targets no longer inherit the root list, so projects that relied on it must set limitToTarget: false.',
+            },
+          },
+        ],
+      },
+    ];
+    expect(
+      await summarizeChangelog(input, { ...config, minItems: 0 }),
+    ).not.toBeNull();
+    const node = JSON.parse(requestMock.mock.calls[0][0].input).nodes[0];
+    expect(node.parts[0].important).toBe(false);
+    expect(node.parts[0].requiredTerms).toEqual([]);
+  });
+
   it('retains bounded original migration conditions when a child digest omits them', async () => {
     const description =
       "Tag-derived projects must set preReleaseCommand: '' when versions live outside project files.";
@@ -1542,7 +1567,6 @@ describe('hierarchical HTTP changelog summaries', () => {
     'response-repetition',
     'response-json',
     'important-missing',
-    'important-duplicate',
   ] as const)(
     'repairs %s once using the same source and schema',
     async reason => {
@@ -1729,6 +1753,45 @@ describe('hierarchical HTTP changelog summaries', () => {
         { ...config, minItems: 0 },
       ),
     ).toBeNull();
+  });
+
+  it('combines facts that repeat a source ID instead of failing', async () => {
+    requestMock.mockImplementation(async request => {
+      const input = JSON.parse(request.input);
+      const output = modelResponse(request);
+      if (input.level === 'scope')
+        for (const digest of Object.values(output.summaries))
+          digest.importantChanges = [
+            { id: 'g:item:0', summary: 'Login now requires a token.' },
+            { id: 'g:item:0', summary: 'Set --token to keep scripts working.' },
+          ];
+      return output;
+    });
+    expect(
+      await summarizeChangelog(
+        [
+          {
+            id: 'a',
+            title: 'Breaking',
+            groups: [
+              { id: 'g', title: 'G', items: ['Breaking change: login'] },
+            ],
+          },
+        ],
+        { ...config, minItems: 0 },
+      ),
+    ).not.toBeNull();
+    const category = requestMock.mock.calls
+      .map(([request]) => JSON.parse(request.input))
+      .find(input => input.level === 'category');
+    expect(category.nodes[0].parts[0].importantChanges).toEqual([
+      {
+        id: 'g:item:0',
+        summary:
+          'Login now requires a token. Set --token to keep scripts working.',
+      },
+    ]);
+    expect(requestMock).toHaveBeenCalledTimes(3);
   });
 
   it.each([401, 402, 429, 503])(
