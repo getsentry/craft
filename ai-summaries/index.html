@@ -111,7 +111,7 @@ or use <code dir="auto">aiSummary: false</code> to disable generation.</p>
 </tr>
 <tr>
 <td><code dir="auto">llm.model</code></td>
-<td><code dir="auto">gpt-5.4-nano</code></td>
+<td><code dir="auto">gpt-5.6-luna-utility</code></td>
 <td>Model ID supported by the endpoint and credential.</td>
 </tr>
 <tr>
@@ -169,10 +169,13 @@ logs (<code dir="auto">CRAFT_LOG_LEVEL=Debug</code>) show the duration of each m
 Credentials, source content and provider bodies are omitted.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="how-summaries-are-generated">How summaries are generated</h2><a class="sl-anchor-link" href="#how-summaries-are-generated"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “How summaries are generated”</span></a></div>
 <p>Lower-level digests are reused for parent summaries even when hidden. Each
-parent makes an AI synthesis call over its child digests. The release overview
-is one or two short sentences covering the themes across every category, rather
-than joined category summaries. Scopes explain concrete changes and options;
-categories synthesize their useful outcomes in a brief sentence, even when a
+parent makes an AI synthesis call over its child digests. Summaries lead with
+what users notice and mention internal-only work, such as CI, tests, refactors
+or dependency bumps, only when it changes what users see or nothing else
+changed. The release overview is one or two short sentences that name the most
+important change and call out breaking changes first, rather than joined
+category summaries. Scopes explain what users see or must do; categories name
+the one or two changes that matter most in a brief sentence, even when a
 category has only one scope. Category and release prose use fixed word/character
 limits so already brief child digests do not force incomplete sentences. Copying
 eight consecutive child words triggers a bounded repair.
@@ -184,7 +187,7 @@ risks and applicability conditions can stay precise. These category calls also
 receive bounded original PR context for critical entries, since a child digest
 can omit migration details. Context excerpts do not increase entry counts.
 Recognized explicit migration settings (such as an empty-string opt-out) and
-required CLI flags must survive in detailed guidance, including intermediate
+required CLI flags from breaking and security entries must survive in detailed guidance, including intermediate
 reduction rounds; missing operational terms trigger the same bounded
 repair/fallback. Ordinary test-setup instructions do not impose these constraints.
 Release overviews still condense those categories; critical facts remain in the
