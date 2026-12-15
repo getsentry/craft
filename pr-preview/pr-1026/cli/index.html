@@ -108,6 +108,10 @@ installed version.</p>
 <td>List release workspaces as a JSON array</td>
 </tr>
 <tr>
+<td><a href="#craft-workspace"><code dir="auto">craft workspace affected --base REV</code></a></td>
+<td>List the release workspaces that changes since a revision affect, as a JSON array</td>
+</tr>
+<tr>
 <td><code dir="auto">craft setup</code></td>
 <td>Install shell completions and agent skills. See <a href="../installation/#shell-completion">Installation</a></td>
 </tr>
@@ -312,6 +316,9 @@ finds for a revision. Both subcommands require <code dir="auto">-r</code>/<code 
 <div class="sl-heading-wrapper level-h2"><h2 id="craft-workspace">craft workspace</h2><a class="sl-anchor-link" href="#craft-workspace"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “craft workspace”</span></a></div>
 <p><code dir="auto">craft workspace list</code> prints every concrete <a href="../workspaces/">release workspace</a>
 path as a JSON array, with glob patterns expanded.</p>
+<p><code dir="auto">craft workspace affected --base &lt;rev&gt; [--head &lt;rev&gt;]</code> prints the workspaces
+that the changes from <code dir="auto">--base</code> to <code dir="auto">--head</code> (default <code dir="auto">HEAD</code>) affect. See
+<a href="../workspaces/#build-only-affected-workspaces">Build only affected workspaces</a>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="dry-run-mode">Dry-run mode</h2><a class="sl-anchor-link" href="#dry-run-mode"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Dry-run mode”</span></a></div>
 <p>The <code dir="auto">--dry-run</code> flag lets you preview what would happen without making real changes.</p>
 <p>Craft creates a temporary git worktree where all local operations run normally (branch creation, file modifications, commits). At the end, it shows a diff of what would change:</p>

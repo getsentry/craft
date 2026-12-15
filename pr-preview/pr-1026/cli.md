@@ -19,6 +19,7 @@ Run `craft <command> --help` for the authoritative list of options in your insta
 | [`craft config`](#craft-config) | Print the parsed and validated configuration as JSON |
 | [`craft artifacts <command>`](#craft-artifacts) | List or download artifacts. Aliases: `a`, `artifact` |
 | [`craft workspace list`](#craft-workspace) | List release workspaces as a JSON array |
+| [`craft workspace affected --base REV`](#craft-workspace) | List the release workspaces that changes since a revision affect, as a JSON array |
 | `craft setup` | Install shell completions and agent skills. See [Installation](https://craft.sentry.dev/pr-preview/pr-1026/installation.md#shell-completion) |
 | `craft completion [shell]` | Print a shell completion script |
 | `craft update [version]` | Update a standalone executable. See [Installation](https://craft.sentry.dev/pr-preview/pr-1026/installation.md#updating-a-standalone-installation) |
