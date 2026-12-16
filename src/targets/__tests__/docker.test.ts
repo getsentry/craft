@@ -1415,7 +1415,10 @@ describe('DockerTarget', () => {
     }
 
     it('points each floating tag at a stable release', async () => {
-      await makeTarget(['v{major}', 'v{major}.{minor}']).copy('abc123', '3.20.1');
+      await makeTarget(['v{major}', 'v{major}.{minor}']).copy(
+        'abc123',
+        '3.20.1',
+      );
 
       expect(copiedTags()).toEqual([
         'ghcr.io/org/image:3.20.1',
