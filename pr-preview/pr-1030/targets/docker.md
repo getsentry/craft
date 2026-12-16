@@ -117,38 +117,32 @@ targets:
 ```
 
 
-### Custom Format with “latest” Tag
+### Floating Tags
+
+`floatingTags` moves extra tags such as `latest` or `v{major}` to each stable release, so one target replaces a second target with a custom `format`:
 
 ```yaml
 targets:
-  # Versioned tag
+  # Tags 2.15.0 and moves latest and v2 to it. A prerelease such as
+  # 3.0.0-rc.0 gets only its own tag.
   - name: docker
-    id: versioned
     source: ghcr.io/getsentry/spotlight
     target: ghcr.io/getsentry/spotlight
-
-
-  # Latest tag
-  - name: docker
-    id: latest
-    source: ghcr.io/getsentry/spotlight
-    target:
-      image: ghcr.io/getsentry/spotlight
-      format: "{{{image}}}:latest"
+    floatingTags:
+      - latest
+      - 'v{major}'
 ```
 
 
-### Floating Major Tag
+A custom `format` still works for a single tag that isn’t the version:
 
 ```yaml
 targets:
-  # Tags 2.15.0 and moves v2 to it. A prerelease such as 3.0.0-rc.0 gets
-  # only its own tag.
   - name: docker
-    source: ghcr.io/getsentry/craft
-    target: ghcr.io/getsentry/craft
-    floatingTags:
-      - 'v{major}'
+    source: ghcr.io/getsentry/spotlight
+    target:
+      image: ghcr.io/getsentry/spotlight
+      format: "{{{image}}}:edge"
 ```
 
 
