@@ -1391,4 +1391,62 @@ describe('DockerTarget', () => {
       expect(target.dockerConfig.target.credentials).toBeUndefined();
     });
   });
+
+  describe('floating tags', () => {
+    function makeTarget(floatingTags?: string[]) {
+      process.env.DOCKER_GHCR_IO_USERNAME = 'user';
+      process.env.DOCKER_GHCR_IO_PASSWORD = 'pass';
+      return new DockerTarget(
+        {
+          name: 'docker',
+          source: 'ghcr.io/org/image',
+          target: 'ghcr.io/org/image',
+          floatingTags,
+        },
+        new NoneArtifactProvider(),
+      );
+    }
+
+    function copiedTags() {
+      return vi
+        .mocked(system.spawnProcess)
+        .mock.calls.filter(([, args]) => args?.[1] === 'imagetools')
+        .map(([, args]) => args?.[4]);
+    }
+
+    it('points each floating tag at a stable release', async () => {
+      await makeTarget(['v{major}', 'v{major}.{minor}']).copy('abc123', '3.20.1');
+
+      expect(copiedTags()).toEqual([
+        'ghcr.io/org/image:3.20.1',
+        'ghcr.io/org/image:v3',
+        'ghcr.io/org/image:v3.20',
+      ]);
+      expect(system.spawnProcess).toHaveBeenLastCalledWith(
+        'docker',
+        [
+          'buildx',
+          'imagetools',
+          'create',
+          '--tag',
+          'ghcr.io/org/image:v3.20',
+          'ghcr.io/org/image:abc123',
+        ],
+        {},
+        { showStdout: true },
+      );
+    });
+
+    it('leaves floating tags alone for a prerelease', async () => {
+      await makeTarget(['v{major}']).copy('abc123', '4.0.0-rc.0');
+
+      expect(copiedTags()).toEqual(['ghcr.io/org/image:4.0.0-rc.0']);
+    });
+
+    it('copies only the version tag without floating tags', async () => {
+      await makeTarget().copy('abc123', '3.20.1');
+
+      expect(copiedTags()).toEqual(['ghcr.io/org/image:3.20.1']);
+    });
+  });
 });

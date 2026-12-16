@@ -11,6 +11,7 @@ Copies an existing source image tagged with the revision SHA to a new target tag
 |--------|-------------|
 | `source` | Source image: string or object with `image`, `registry`, `format`, `usernameVar`, `passwordVar`, `skipLogin` |
 | `target` | Target image: string or object (same options as source) |
+| `floatingTags` | Extra tags of the target image that follow the latest stable release, such as `v{major}`. Supports `{major}`, `{minor}`, and `{patch}`. Prereleases leave them unchanged. |
 
 ### Image Object Options
 
@@ -124,6 +125,19 @@ targets:
     target:
       image: ghcr.io/getsentry/spotlight
       format: "{{{image}}}:latest"
+```
+
+### Floating Major Tag
+
+```yaml
+targets:
+  # Tags 2.15.0 and moves v2 to it. A prerelease such as 3.0.0-rc.0 gets
+  # only its own tag.
+  - name: docker
+    source: ghcr.io/getsentry/craft
+    target: ghcr.io/getsentry/craft
+    floatingTags:
+      - 'v{major}'
 ```
 
 ### Google Cloud Registries

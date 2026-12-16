@@ -7,6 +7,7 @@ import { BaseArtifactProvider } from '../artifact_providers/base';
 import { ConfigurationError } from '../utils/errors';
 import { renderTemplateSafe } from '../utils/strings';
 import { checkExecutableIsPresent, spawnProcess } from '../utils/system';
+import { parseVersion, resolveFloatingTag } from '../utils/version';
 import { BaseTarget } from './base';
 
 const DEFAULT_DOCKER_BIN = 'docker';
@@ -248,6 +249,11 @@ export interface DockerTargetOptions {
   source: ResolvedImageConfig;
   /** Target image configuration with resolved credentials (or skipLogin for external auth) */
   target: ResolvedImageConfig;
+  /**
+   * Extra tags of the target image that follow the latest stable release,
+   * such as "v{major}". Supports {major}, {minor}, and {patch}.
+   */
+  floatingTags: string[];
 }
 
 /**
@@ -438,6 +444,7 @@ Please use ${registryHint}DOCKER_USERNAME and DOCKER_PASSWORD environment variab
         format: target.format || '{{{target}}}:{{{version}}}',
         credentials: targetCredentials,
       },
+      floatingTags: (this.config.floatingTags as string[] | undefined) ?? [],
     };
   }
 
@@ -602,10 +609,12 @@ Please use ${registryHint}DOCKER_USERNAME and DOCKER_PASSWORD environment variab
    *
    * Requires BuildKit / `docker buildx` to be installed.
    *
+   * Also points each floating tag at it, unless the version is a prerelease.
+   *
    * @param sourceRevision The tag/revision for the source image
    * @param version The release version for the target image
    */
-  async copy(sourceRevision: string, version: string): Promise<any> {
+  async copy(sourceRevision: string, version: string): Promise<void> {
     const { source, target } = this.dockerConfig;
 
     const sourceImage = renderTemplateSafe(source.format, {
@@ -621,6 +630,32 @@ Please use ${registryHint}DOCKER_USERNAME and DOCKER_PASSWORD environment variab
       version,
     });
 
+    await this.copyImage(sourceImage, targetImage);
+
+    const { floatingTags } = this.dockerConfig;
+    if (floatingTags.length === 0) {
+      return;
+    }
+    const parsedVersion = parseVersion(version);
+    if (!parsedVersion) {
+      this.logger.warn(
+        `Cannot parse version "${version}" for floating tags, skipping`,
+      );
+      return;
+    }
+    if (parsedVersion.pre) {
+      this.logger.info(
+        `Not updating floating tags because "${version}" is a prerelease.`,
+      );
+      return;
+    }
+    for (const pattern of floatingTags) {
+      const tag = resolveFloatingTag(pattern, parsedVersion);
+      await this.copyImage(sourceImage, `${target.image}:${tag}`);
+    }
+  }
+
+  private async copyImage(sourceImage: string, targetImage: string) {
     this.logger.debug(`Copying image from ${sourceImage} to ${targetImage}...`);
     return spawnProcess(
       DOCKER_BIN,

@@ -20,7 +20,7 @@ import { safeExec } from '../utils/dryRun';
 import {
   isPreviewRelease,
   parseVersion,
-  SemVer,
+  resolveFloatingTag,
   versionGreaterOrEqualThan,
   versionToTag,
 } from '../utils/version';
@@ -649,20 +649,6 @@ export class GitHubTarget extends BaseTarget {
   }
 
   /**
-   * Resolves a floating tag pattern by replacing placeholders with version components.
-   *
-   * @param pattern The pattern string (e.g., "v{major}")
-   * @param parsedVersion The parsed semantic version
-   * @returns The resolved tag name (e.g., "v2")
-   */
-  protected resolveFloatingTag(pattern: string, parsedVersion: SemVer): string {
-    return pattern
-      .replace('{major}', String(parsedVersion.major))
-      .replace('{minor}', String(parsedVersion.minor))
-      .replace('{patch}', String(parsedVersion.patch));
-  }
-
-  /**
    * Creates or updates floating tags for the release.
    *
    * Floating tags (like "v2") point to the latest release in a major version line.
@@ -697,7 +683,7 @@ export class GitHubTarget extends BaseTarget {
     }
 
     for (const pattern of floatingTags) {
-      const tag = this.resolveFloatingTag(pattern, parsedVersion);
+      const tag = resolveFloatingTag(pattern, parsedVersion);
       const tagRef = `refs/tags/${tag}`;
 
       await safeExec(async () => {
