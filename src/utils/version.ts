@@ -168,3 +168,18 @@ export function semVerToString(s: SemVer) {
     s.build ? `+${s.build}` : ''
   }`;
 }
+
+/**
+ * Resolves a floating tag pattern such as "v{major}" by replacing its
+ * {major}, {minor}, and {patch} placeholders with the version's parts.
+ *
+ * @param pattern The pattern string (e.g., "v{major}")
+ * @param version The parsed semantic version
+ * @returns The resolved tag name (e.g., "v2")
+ */
+export function resolveFloatingTag(pattern: string, version: SemVer): string {
+  return pattern
+    .replace('{major}', String(version.major))
+    .replace('{minor}', String(version.minor))
+    .replace('{patch}', String(version.patch));
+}

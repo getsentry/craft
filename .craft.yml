@@ -69,6 +69,8 @@ targets:
     name: docker
     source: ghcr.io/getsentry/craft
     target: ghcr.io/getsentry/craft
+    floatingTags:
+      - 'v{major}'
   - id: ghcr-stable
     name: docker
     source: ghcr.io/getsentry/craft
