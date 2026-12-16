@@ -63,6 +63,17 @@ targets:
     source: ghcr.io/getsentry/craft
     target: getsentry/craft
     targetFormat: '{{{target}}}:latest'
+  # ghcr.io/getsentry/craft:latest follows master, so releases get their own
+  # ghcr tags. getsentry/publish runs the stable one.
+  - id: ghcr-release
+    name: docker
+    source: ghcr.io/getsentry/craft
+    target: ghcr.io/getsentry/craft
+  - id: ghcr-stable
+    name: docker
+    source: ghcr.io/getsentry/craft
+    target: ghcr.io/getsentry/craft
+    targetFormat: '{{{target}}}:stable'
   - name: github
     floatingTags:
       - 'v{major}'
