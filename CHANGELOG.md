@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.20.0
+
+### New Features ✨
+
+- (docker) Add floatingTags to the docker target by @BYK with @sentry-junior in [#1030](https://github.com/getsentry/craft/pull/1030)
+
+### Internal Changes 🔧
+
+- (release) Tag released images on ghcr.io by @BYK with @sentry-junior in [#1029](https://github.com/getsentry/craft/pull/1029)
+
 ## 3.19.0
 
 AI summaries now focus on user-facing changes, workspace reports support JSON workflows, and craft prepare prevents duplicate releases with one pending release per workspace.
