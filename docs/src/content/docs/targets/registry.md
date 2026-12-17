@@ -29,6 +29,31 @@ Avoid having multiple `registry` targets—it supports batching multiple apps an
 | `packageUrl`      | Link to the package registry page (e.g. npmjs.com, PyPI, crates.io). Not required for `app` types (used when creating new packages)                             |
 | `mainDocsUrl`     | Link to the main documentation page. If omitted, Craft falls back to `repo_url` and emits a warning. (used when creating new packages)                                                                                                            |
 | `apiDocsUrl`      | Link to the API documentation (e.g. pkg.go.dev, javadoc.io) - (used when creating new packages)                                                                                                                                                   |
+| `metadata`        | SDKs only. Path, relative to the repository root, of the SDK's metadata file (see [SDK metadata file](#sdk-metadata-file)). Replaces `name`, `mainDocsUrl` and `apiDocsUrl`, which can't be set next to it.                                       |
+
+### SDK metadata file
+
+An SDK can keep its registry metadata in a JSON file in its own repository instead of in `.craft.yml`: its name, docs URLs, the [Sentry platforms](https://github.com/getsentry/sentry-release-registry#platforms) it sets up, and its categories and features. The file must match [`schemas/sdk-metadata.schema.json`](https://github.com/getsentry/sentry-release-registry/blob/master/schemas/sdk-metadata.schema.json) in the release registry.
+
+```yaml
+targets:
+  - name: registry
+    sdks:
+      'pypi:sentry-sdk':
+        metadata: sentry-registry.json
+```
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/getsentry/sentry-release-registry/master/schemas/sdk-metadata.schema.json",
+  "name": "Python",
+  "main_docs_url": "https://docs.sentry.io/platforms/python/",
+  "api_docs_url": "https://getsentry.github.io/sentry-python/",
+  "platforms": ["python", "python-django", "python-fastapi"]
+}
+```
+
+On every release, Craft validates the file against the schema in the registry and fails the target if it doesn't match. It then writes the file's fields into the new version file. The SDK owns every field the schema lists: a field the file leaves out is removed from the registry entry. In a monorepo, give each SDK its own file.
 
 ### Checksum Configuration
 
@@ -52,6 +77,7 @@ Every time Craft publishes a release, it writes a version file (e.g. `packages/n
 | `package_url`   | `packageUrl`        | Your `.craft.yml` config. Applied on every publish, can be updated at any time                      |
 | `main_docs_url` | `mainDocsUrl`       | Your `.craft.yml` config. Applied on every publish, can be updated at any time                      |
 | `api_docs_url`  | `apiDocsUrl`        | Your `.craft.yml` config. Applied on every publish, can be updated at any time                      |
+| `platforms`, `categories`, `features` | `metadata` | The [SDK metadata file](#sdk-metadata-file), which also sets `name`, `main_docs_url` and `api_docs_url` when used. Applied on every publish |
 
 The `canonical` field is the only one that cannot be changed after the first publish—it is written once and then validated for consistency on every subsequent run. To rename a canonical, you must manually update both the registry and your `.craft.yml` at the same time.
 
