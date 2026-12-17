@@ -38,7 +38,7 @@ repository; use `sentry-craft` if that is the available npm alias.
 
 ## Failures and boundaries
 
-- Missing/invalid config: inspect `craft config` and the repository's YAML;
+- Missing/invalid config: inspect `craft config`, `craft validate`, and the repository's YAML;
   do not create unrelated release targets or guess credentials.
 - Ambiguous workspace: select the intended workspace explicitly.
 - Dirty working tree or Git checks failing: inspect the changes; preserve user
