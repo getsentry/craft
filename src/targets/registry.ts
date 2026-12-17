@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { mapLimit } from 'async';
 import { Octokit } from '@octokit/rest';
@@ -40,6 +40,8 @@ import {
   InitialManifestData,
 } from '../utils/registry';
 import { cloneRepo } from '../utils/git';
+import { getPackageDirPath } from '../utils/packagePath';
+import { readPackageDependencies } from '../utils/sdkDependencies';
 import { filterAsync, sleep, withRetry } from '../utils/async';
 
 /** Fields on the registry target config accessed at runtime */
@@ -570,6 +572,51 @@ export class RegistryTarget extends BaseTarget {
   }
 
   /**
+   * Sets the manifest's `dependencies` to the registry packages that the
+   * published package depends on. The registry derives the SDKs a package
+   * ships from them. When the package's registry hasn't indexed the version
+   * yet, or Craft can't read that registry, the previous release's value
+   * stays.
+   *
+   * @param manifest The new version's manifest
+   * @param canonical The package's canonical name
+   * @param version The published version
+   * @param registryDir The local checkout of the release registry
+   */
+  public async addDependencies(
+    manifest: { [key: string]: any },
+    canonical: string,
+    version: string,
+    registryDir: string,
+  ): Promise<void> {
+    let dependencies: string[] | undefined;
+    try {
+      dependencies = await readPackageDependencies(canonical, version);
+    } catch (error) {
+      this.logger.warn(
+        `Could not read the dependencies of ${canonical} ${version}, keeping the previous ones:`,
+        error,
+      );
+      return;
+    }
+    if (dependencies === undefined) {
+      return;
+    }
+    manifest.dependencies = [...new Set(dependencies)]
+      .filter(
+        dependency =>
+          dependency !== canonical &&
+          existsSync(
+            join(
+              registryDir,
+              getPackageDirPath(RegistryPackageType.SDK, dependency),
+            ),
+          ),
+      )
+      .sort();
+  }
+
+  /**
    * Builds the initial manifest data for creating a new package in the registry.
    *
    * @param registryConfig The registry configuration
@@ -633,6 +680,14 @@ export class RegistryTarget extends BaseTarget {
       revision,
       sdkMetadata,
     );
+    if (registryConfig.type === RegistryPackageType.SDK) {
+      await this.addDependencies(
+        newManifest,
+        canonicalName,
+        version,
+        localRepo.dir,
+      );
+    }
 
     await updateManifestSymlinks(
       newManifest,

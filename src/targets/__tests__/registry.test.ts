@@ -373,3 +373,73 @@ describe('pushToRegistry', () => {
     expect(push).toHaveBeenCalledTimes(5);
   });
 });
+
+describe('addDependencies', () => {
+  const target = new RegistryTarget(
+    { name: 'registry' },
+    new NoneArtifactProvider(),
+    { owner: 'getsentry', repo: 'sentry-javascript' },
+  );
+
+  let registryDir: string;
+
+  beforeEach(() => {
+    registryDir = mkdtempSync(join(tmpdir(), 'craft-registry-'));
+    for (const name of ['nextjs', 'node', 'react']) {
+      mkdirSync(join(registryDir, 'packages', 'npm', '@sentry', name), {
+        recursive: true,
+      });
+    }
+  });
+
+  afterEach(() => {
+    rmSync(registryDir, { recursive: true, force: true });
+    vi.unstubAllGlobals();
+  });
+
+  function mockNpm(response: Response) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response),
+    );
+  }
+
+  it('keeps the registry packages the package depends on', async () => {
+    mockNpm(
+      Response.json({
+        dependencies: {
+          '@sentry/react': '11.0.0',
+          '@sentry/core': '11.0.0',
+          '@sentry/node': '11.0.0',
+        },
+      }),
+    );
+    const manifest: Record<string, unknown> = {};
+
+    await target.addDependencies(
+      manifest,
+      'npm:@sentry/nextjs',
+      '11.0.0',
+      registryDir,
+    );
+
+    expect(manifest.dependencies).toEqual([
+      'npm:@sentry/node',
+      'npm:@sentry/react',
+    ]);
+  });
+
+  it('keeps the previous dependencies when it cannot read them', async () => {
+    mockNpm(new Response('Not Found', { status: 404 }));
+    const manifest = { dependencies: ['npm:@sentry/node'] };
+
+    await target.addDependencies(
+      manifest,
+      'npm:@sentry/nextjs',
+      '11.0.0',
+      registryDir,
+    );
+
+    expect(manifest.dependencies).toEqual(['npm:@sentry/node']);
+  });
+});
