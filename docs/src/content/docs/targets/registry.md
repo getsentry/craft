@@ -55,6 +55,8 @@ targets:
 
 On every release, Craft validates the file against the schema in the registry and fails the target if it doesn't match. It then writes the file's fields into the new version file. The SDK owns every field the schema lists: a field the file leaves out is removed from the registry entry. In a monorepo, give each SDK its own file.
 
+The registry lists the SDKs that a package ships, so that a project using it doesn't install them separately. It derives them from `dependencies`. Set `includes` in the file only when that list is wrong, for example when the SDK bundles native SDKs outside its package manager, or when its setup guide still installs a dependency on its own.
+
 ### Checksum Configuration
 
 ```yaml
@@ -77,7 +79,8 @@ Every time Craft publishes a release, it writes a version file (e.g. `packages/n
 | `package_url`   | `packageUrl`        | Your `.craft.yml` config. Applied on every publish, can be updated at any time                      |
 | `main_docs_url` | `mainDocsUrl`       | Your `.craft.yml` config. Applied on every publish, can be updated at any time                      |
 | `api_docs_url`  | `apiDocsUrl`        | Your `.craft.yml` config. Applied on every publish, can be updated at any time                      |
-| `platforms`, `categories`, `features` | `metadata` | The [SDK metadata file](#sdk-metadata-file), which also sets `name`, `main_docs_url` and `api_docs_url` when used. Applied on every publish |
+| `platforms`, `includes`, `categories`, `features` | `metadata` | The [SDK metadata file](#sdk-metadata-file), which also sets `name`, `main_docs_url` and `api_docs_url` when used. Applied on every publish |
+| `dependencies`  | _(automatic)_       | SDKs only. The registry packages that the published version depends on, read from npm, Maven Central, NuGet, RubyGems, Packagist or pub.dev. Peer, optional and test dependencies don't count. If the registry hasn't indexed the version yet, or the package is published elsewhere, the previous release's value stays |
 
 The `canonical` field is the only one that cannot be changed after the first publish—it is written once and then validated for consistency on every subsequent run. To rename a canonical, you must manually update both the registry and your `.craft.yml` at the same time.
 
