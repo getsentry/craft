@@ -4,7 +4,15 @@ vi.mock('../../utils/async.ts', async importOriginal => {
   const actual = await importOriginal<typeof import('../../utils/async')>();
   return { ...actual, sleep: vi.fn().mockResolvedValue(undefined) };
 });
+vi.mock('../../config', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../config')>();
+  return { ...actual, getConfigFileDir: () => '/repo' };
+});
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { getGitHubClient } from '../../utils/githubApi';
+import { ConfigurationError } from '../../utils/errors';
 import { RegistryConfig, RegistryTarget } from '../registry';
 import { NoneArtifactProvider } from '../../artifact_providers/none';
 import { RegistryPackageType } from '../../utils/registry';
@@ -154,6 +162,152 @@ describe('getUpdatedManifest', () => {
     expect(updatedManifest.package_url).toBeUndefined();
     expect(updatedManifest.main_docs_url).toBeUndefined();
     expect(updatedManifest.api_docs_url).toBeUndefined();
+  });
+});
+
+describe('SDK metadata', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    (getGitHubClient as MockedFunction<typeof getGitHubClient>)
+      // @ts-ignore -- we only need to mock a subset
+      .mockReturnValue({ graphql: vi.fn() });
+  });
+
+  /** A trimmed copy of the registry's schemas/sdk-metadata.schema.json */
+  const schema = {
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    type: 'object',
+    required: ['name', 'main_docs_url'],
+    additionalProperties: false,
+    properties: {
+      $schema: { type: 'string' },
+      name: { type: 'string' },
+      main_docs_url: { type: 'string' },
+      api_docs_url: { type: 'string' },
+      platforms: { type: 'array', items: { type: 'string' } },
+    },
+  };
+
+  let dir: string;
+  let registryDir: string;
+  let metadataPath: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'craft-registry-'));
+    registryDir = join(dir, 'registry');
+    mkdirSync(join(registryDir, 'schemas'), { recursive: true });
+    writeFileSync(
+      join(registryDir, 'schemas', 'sdk-metadata.schema.json'),
+      JSON.stringify(schema),
+    );
+    metadataPath = join(dir, 'sentry-registry.json');
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function makeTarget(sdkConfig: Record<string, unknown>, key = 'sdks') {
+    return new RegistryTarget(
+      { name: 'registry', [key]: { 'pypi:sentry-sdk': sdkConfig } },
+      new NoneArtifactProvider(),
+      { owner: 'getsentry', repo: 'sentry-python' },
+    );
+  }
+
+  it('resolves the metadata path against the repository root', () => {
+    const target = makeTarget({ metadata: 'sentry-registry.json' });
+
+    expect(target.registryConfig[0].metadata).toBe(
+      '/repo/sentry-registry.json',
+    );
+  });
+
+  it('rejects metadata next to the fields it replaces', () => {
+    expect(() =>
+      makeTarget({ metadata: 'sentry-registry.json', name: 'Python' }),
+    ).toThrow(ConfigurationError);
+  });
+
+  it('rejects metadata for apps', () => {
+    expect(() =>
+      makeTarget({ metadata: 'sentry-registry.json' }, 'apps'),
+    ).toThrow(ConfigurationError);
+  });
+
+  it('reads metadata that matches the registry schema', () => {
+    writeFileSync(
+      metadataPath,
+      JSON.stringify({
+        $schema: 'https://example.com/schema.json',
+        name: 'Python',
+        main_docs_url: 'https://docs.sentry.io/platforms/python/',
+        platforms: ['python', 'python-django'],
+      }),
+    );
+    const target = makeTarget({});
+
+    expect(target.loadSdkMetadata(metadataPath, registryDir)).toEqual({
+      fields: {
+        name: 'Python',
+        main_docs_url: 'https://docs.sentry.io/platforms/python/',
+        platforms: ['python', 'python-django'],
+      },
+      ownedFields: ['name', 'main_docs_url', 'api_docs_url', 'platforms'],
+    });
+  });
+
+  it('rejects metadata that does not match the registry schema', () => {
+    writeFileSync(
+      metadataPath,
+      JSON.stringify({ name: 'Python', platforms: 'python' }),
+    );
+    const target = makeTarget({});
+
+    expect(() => target.loadSdkMetadata(metadataPath, registryDir)).toThrow(
+      /main_docs_url[\s\S]*metadata\/platforms must be array/,
+    );
+  });
+
+  it('fails when the registry has no metadata schema', () => {
+    writeFileSync(metadataPath, JSON.stringify({ name: 'Python' }));
+    const target = makeTarget({});
+
+    expect(() => target.loadSdkMetadata(metadataPath, dir)).toThrow(
+      /SDK metadata schema/,
+    );
+  });
+
+  it('replaces every owned field of the manifest with the file', async () => {
+    const target = makeTarget({});
+    const packageManifest = {
+      canonical: 'pypi:sentry-sdk',
+      name: 'Old Name',
+      api_docs_url: 'https://old.example.com',
+      platforms: ['python'],
+      package_url: 'https://pypi.org/project/sentry-sdk',
+    };
+
+    const updatedManifest = await target.getUpdatedManifest(
+      target.registryConfig[0],
+      packageManifest,
+      'pypi:sentry-sdk',
+      '2.0.0',
+      'abc123',
+      {
+        fields: { name: 'Python', platforms: ['python', 'python-django'] },
+        ownedFields: ['name', 'api_docs_url', 'platforms'],
+      },
+    );
+
+    expect(updatedManifest.name).toBe('Python');
+    expect(updatedManifest.platforms).toEqual(['python', 'python-django']);
+    // Owned by the file, which leaves it out
+    expect(updatedManifest).not.toHaveProperty('api_docs_url');
+    // Not owned by the file
+    expect(updatedManifest.package_url).toBe(
+      'https://pypi.org/project/sentry-sdk',
+    );
   });
 });
 
