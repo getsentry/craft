@@ -1,7 +1,6 @@
 import { existsSync } from 'fs';
 import { dirname, join } from 'path';
 import { dump } from 'js-yaml';
-import * as semver from 'semver';
 import type { Argv } from 'yargs';
 
 import { CONFIG_FILE_NAME, getGitHubConfigFromGit } from '../config';
@@ -11,7 +10,7 @@ import { detectTargets } from '../utils/detection';
 import { safeFs } from '../utils/dryRun';
 import { ConfigurationError, handleGlobalError } from '../utils/errors';
 import { isDryRun, promptConfirmation } from '../utils/helpers';
-import { getPackageVersion } from '../utils/version';
+import { getPackageVersion, parseVersion } from '../utils/version';
 
 export const command = ['init'];
 export const description =
@@ -76,7 +75,8 @@ jobs:
  * every default of this version applies.
  */
 export function renderCraftConfig(targets: TargetConfig[]): string {
-  const version = semver.parse(getPackageVersion());
+  // Release builds append the build SHA, so extract the version from it.
+  const version = parseVersion(getPackageVersion());
   const config = {
     ...(version && { minVersion: `${version.major}.${version.minor}.0` }),
     changelog: { policy: 'auto' },

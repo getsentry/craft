@@ -22,7 +22,7 @@ vi.mock('../../utils/helpers', async importOriginal => ({
 
 vi.mock('../../utils/version', async importOriginal => ({
   ...(await importOriginal<typeof import('../../utils/version')>()),
-  getPackageVersion: () => '3.21.0-dev.0',
+  getPackageVersion: () => '3.21.0 (abc1234)',
 }));
 
 import { validateConfiguration } from '../../config';
