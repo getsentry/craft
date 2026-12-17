@@ -26,17 +26,34 @@ vi.mock('../../utils/version', async importOriginal => ({
 }));
 
 import { validateConfiguration } from '../../config';
-import { initMain, renderCraftConfig } from '../init';
+import { describeCredentials, initMain, renderCraftConfig } from '../init';
 
 describe('renderCraftConfig', () => {
-  test('pins the running minor and puts github last', () => {
-    const config = load(renderCraftConfig([{ name: 'npm' }]));
+  test('pins the running minor', () => {
+    const config = load(
+      renderCraftConfig([{ name: 'npm' }, { name: 'github' }]),
+    );
     expect(config).toEqual({
       minVersion: '3.21.0',
       changelog: { policy: 'auto' },
       targets: [{ name: 'npm' }, { name: 'github' }],
     });
     expect(() => validateConfiguration(config as any)).not.toThrow();
+  });
+});
+
+describe('describeCredentials', () => {
+  test('lists each target once with its docs page', () => {
+    expect(
+      describeCredentials([
+        { name: 'crates' },
+        { name: 'github' },
+        { name: 'github', id: 'second' },
+      ]),
+    ).toBe(
+      '  crates: CRATES_IO_TOKEN (https://craft.sentry.dev/targets/crates/)\n' +
+        '  github: GITHUB_TOKEN (https://craft.sentry.dev/targets/github/)',
+    );
   });
 });
 

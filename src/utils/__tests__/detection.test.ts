@@ -237,6 +237,20 @@ describe('detectTargets', () => {
     ]);
   });
 
+  test('proposes the GHCR image of the GitHub repo for a Dockerfile', async () => {
+    write('Dockerfile', 'FROM scratch\n');
+    expect(
+      await detectTargets(tempDir, { owner: 'Acme', repo: 'Widget' }),
+    ).toEqual([
+      {
+        name: 'docker',
+        source: 'ghcr.io/acme/widget',
+        target: 'ghcr.io/acme/widget',
+      },
+    ]);
+    expect(await detectTargets(tempDir)).toEqual([]);
+  });
+
   test('skips a pyproject.toml without a package', async () => {
     write('pyproject.toml', '[tool.ruff]\nline-length = 100\n');
     expect(await detectTargets(tempDir)).toEqual([]);

@@ -2,7 +2,10 @@ import { existsSync, readdirSync, readFileSync } from 'fs';
 import path from 'path';
 import { load } from 'js-yaml';
 
-import type { TargetConfig } from '../schemas/project_config';
+import type {
+  GitHubGlobalConfig,
+  TargetConfig,
+} from '../schemas/project_config';
 import { discoverWorkspaces } from './workspaces';
 
 /**
@@ -89,9 +92,13 @@ export function isCompiledGitHubAction(rootDir: string): boolean {
  * in its root directory. `craft init` uses this to propose a configuration.
  *
  * @param rootDir The root directory of the project
+ * @param github The project's GitHub repo, which names its Docker image
  * @returns Target configs in a stable order; empty when nothing matches
  */
-export async function detectTargets(rootDir: string): Promise<TargetConfig[]> {
+export async function detectTargets(
+  rootDir: string,
+  github?: GitHubGlobalConfig | null,
+): Promise<TargetConfig[]> {
   const targets: TargetConfig[] = [];
 
   const packageJson = readTextFile(rootDir, 'package.json');
@@ -134,6 +141,14 @@ export async function detectTargets(rootDir: string): Promise<TargetConfig[]> {
 
   if (existsSync(path.join(rootDir, 'mix.exs'))) {
     targets.push({ name: 'hex' });
+  }
+
+  // Without a GitHub repo there is no image name to propose. With one, use
+  // the repo's GitHub Container Registry image, which needs no extra
+  // credentials in GitHub Actions.
+  if (github && existsSync(path.join(rootDir, 'Dockerfile'))) {
+    const image = `ghcr.io/${github.owner}/${github.repo}`.toLowerCase();
+    targets.push({ name: 'docker', source: image, target: image });
   }
 
   return targets;
