@@ -11,6 +11,7 @@ export default defineConfig({
       '**/fixtures/**',
       'src/__tests__/distribution/**',
     ],
+    setupFiles: ['src/__tests__/setup.ts'],
     testTimeout: 30000,
     alias: {
       '^marked$': 'marked/lib/marked.umd.js',
