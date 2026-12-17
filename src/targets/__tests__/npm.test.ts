@@ -453,7 +453,11 @@ describe('getLatestVersion OIDC mode', () => {
 
     expect(spawnProcessMock).toBeCalledTimes(1);
     const spawnOptions = spawnProcessMock.mock.calls[0][2];
-    expect(spawnOptions.env).not.toHaveProperty('npm_config_userconfig');
+    // npm and pnpm set npm_config_userconfig for scripts they run; Craft must
+    // pass it through instead of pointing it at a temporary .npmrc.
+    expect(spawnOptions.env.npm_config_userconfig).toBe(
+      process.env.npm_config_userconfig,
+    );
     expect(spawnOptions.env).not.toHaveProperty('NPM_TOKEN');
   });
 
