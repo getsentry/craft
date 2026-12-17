@@ -13,7 +13,7 @@ import {
   runWithExecutable,
   spawnProcess,
 } from '../utils/system';
-import { BaseTarget } from './base';
+import { BaseTarget, TargetCredential } from './base';
 import { BaseArtifactProvider } from '../artifact_providers/base';
 
 /** Cargo executable configuration */
@@ -115,6 +115,10 @@ export interface CrateMetadata {
  * Target responsible for publishing releases on Crates.io (Rust packages)
  */
 export class CratesTarget extends BaseTarget {
+  public static readonly credentials: readonly TargetCredential[] = [
+    { name: 'CRATES_IO_TOKEN', description: 'crates.io API token' },
+  ];
+
   /** Target name */
   public readonly name: string = 'crates';
   /** Target options */

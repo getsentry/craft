@@ -24,7 +24,7 @@ import {
   versionGreaterOrEqualThan,
   versionToTag,
 } from '../utils/version';
-import { BaseTarget } from './base';
+import { BaseTarget, TargetCredential } from './base';
 import { BaseArtifactProvider } from '../artifact_providers/base';
 import { logger } from '../logger';
 
@@ -91,6 +91,13 @@ type ReposListAssetsForReleaseResponseItem =
  * Target responsible for publishing releases on GitHub.
  */
 export class GitHubTarget extends BaseTarget {
+  public static readonly credentials: readonly TargetCredential[] = [
+    {
+      name: 'GITHUB_TOKEN',
+      description: 'Token that can push tags and create releases',
+    },
+  ];
+
   /** Target name */
   public readonly name = 'github';
   /** Target options */

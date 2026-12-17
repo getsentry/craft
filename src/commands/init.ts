@@ -6,6 +6,7 @@ import type { Argv } from 'yargs';
 import { CONFIG_FILE_NAME, getGitHubConfigFromGit } from '../config';
 import { logger } from '../logger';
 import type { TargetConfig } from '../schemas/project_config';
+import { getTargetByName } from '../targets';
 import { detectTargets } from '../utils/detection';
 import { safeFs } from '../utils/dryRun';
 import { ConfigurationError, handleGlobalError } from '../utils/errors';
@@ -71,6 +72,23 @@ jobs:
 `;
 
 /**
+ * Lists the credentials that each target declares for `craft publish`, with
+ * a link to the target's docs.
+ */
+export function describeCredentials(targets: TargetConfig[]): string {
+  return [...new Set(targets.map(target => target.name))]
+    .map(target =>
+      [
+        `  ${target} (https://craft.sentry.dev/targets/${target}/):`,
+        ...(getTargetByName(target)?.credentials ?? []).map(
+          ({ name, description }) => `    ${name}: ${description}`,
+        ),
+      ].join('\n'),
+    )
+    .join('\n');
+}
+
+/**
  * Renders the proposed `.craft.yml`, pinned to the running Craft minor so
  * every default of this version applies.
  */
@@ -80,7 +98,7 @@ export function renderCraftConfig(targets: TargetConfig[]): string {
   const config = {
     ...(version && { minVersion: `${version.major}.${version.minor}.0` }),
     changelog: { policy: 'auto' },
-    targets: [...targets, { name: 'github' }],
+    targets,
   };
   return dump(config, { lineWidth: -1 });
 }
@@ -96,18 +114,25 @@ export async function initMain(
     );
   }
 
-  if (!(await getGitHubConfigFromGit(rootDir))) {
+  const github = await getGitHubConfigFromGit(rootDir);
+  if (!github) {
     logger.warn(
       'No GitHub remote found. Craft needs one, or a "github" section in the config.',
     );
+    if (existsSync(join(rootDir, 'Dockerfile'))) {
+      logger.warn(
+        'Found a Dockerfile, but no GitHub repo to name its image. Add a docker target by hand.',
+      );
+    }
   }
 
-  const targets = await detectTargets(rootDir);
+  const targets = await detectTargets(rootDir, github);
   if (targets.length === 0) {
     logger.warn(
       'No package registry detected. Add targets to the config by hand.',
     );
   }
+  targets.push({ name: 'github' });
 
   const files = new Map([[configPath, renderCraftConfig(targets)]]);
   if (!skipWorkflows) {
@@ -137,9 +162,11 @@ export async function initMain(
   }
 
   logger.info(
-    'Next: build and upload release artifacts in CI, and give each target its ' +
-      'credentials. See https://craft.sentry.dev/getting-started/. ' +
-      'Then run `craft validate`.',
+    `Give craft publish these credentials:\n${describeCredentials(targets)}`,
+  );
+  logger.info(
+    'Next: build and upload release artifacts in CI. See ' +
+      'https://craft.sentry.dev/getting-started/. Then run `craft validate`.',
   );
 }
 

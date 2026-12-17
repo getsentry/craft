@@ -8,7 +8,7 @@ import { ConfigurationError } from '../utils/errors';
 import { renderTemplateSafe } from '../utils/strings';
 import { checkExecutableIsPresent, spawnProcess } from '../utils/system';
 import { parseVersion, resolveFloatingTag } from '../utils/version';
-import { BaseTarget } from './base';
+import { BaseTarget, TargetCredential } from './base';
 
 const DEFAULT_DOCKER_BIN = 'docker';
 
@@ -263,6 +263,18 @@ export interface DockerTargetOptions {
  * Google Container Registry (gcr.io), and other OCI-compliant registries.
  */
 export class DockerTarget extends BaseTarget {
+  public static readonly credentials: readonly TargetCredential[] = [
+    {
+      name: 'GITHUB_TOKEN',
+      description: 'Token with `packages: write` for ghcr.io images',
+    },
+    { name: 'DOCKER_USERNAME', description: 'Username for other registries' },
+    {
+      name: 'DOCKER_PASSWORD',
+      description: 'Password or token for other registries',
+    },
+  ];
+
   /** Target name */
   public readonly name: string = 'docker';
   /** Target options */

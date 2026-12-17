@@ -26,11 +26,14 @@ vi.mock('../../utils/version', async importOriginal => ({
 }));
 
 import { validateConfiguration } from '../../config';
-import { initMain, renderCraftConfig } from '../init';
+import { getTargetByName } from '../../targets';
+import { describeCredentials, initMain, renderCraftConfig } from '../init';
 
 describe('renderCraftConfig', () => {
-  test('pins the running minor and puts github last', () => {
-    const config = load(renderCraftConfig([{ name: 'npm' }]));
+  test('pins the running minor', () => {
+    const config = load(
+      renderCraftConfig([{ name: 'npm' }, { name: 'github' }]),
+    );
     expect(config).toEqual({
       minVersion: '3.21.0',
       changelog: { policy: 'auto' },
@@ -38,6 +41,32 @@ describe('renderCraftConfig', () => {
     });
     expect(() => validateConfiguration(config as any)).not.toThrow();
   });
+});
+
+describe('describeCredentials', () => {
+  test('lists the credentials each target declares, once per target', () => {
+    expect(
+      describeCredentials([
+        { name: 'crates' },
+        { name: 'github' },
+        { name: 'github', id: 'second' },
+      ]),
+    ).toBe(
+      [
+        '  crates (https://craft.sentry.dev/targets/crates/):',
+        '    CRATES_IO_TOKEN: crates.io API token',
+        '  github (https://craft.sentry.dev/targets/github/):',
+        '    GITHUB_TOKEN: Token that can push tags and create releases',
+      ].join('\n'),
+    );
+  });
+
+  test.each(['npm', 'pypi', 'crates', 'gem', 'pub-dev', 'hex', 'docker'])(
+    'the %s target, which init can propose, declares credentials',
+    name => {
+      expect(getTargetByName(name)?.credentials.length).toBeGreaterThan(0);
+    },
+  );
 });
 
 describe('initMain', () => {

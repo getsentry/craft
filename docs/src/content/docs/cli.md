@@ -16,7 +16,7 @@ installed version.
 | [`craft changelog`](#craft-changelog) | Generate a changelog from git history |
 | [`craft targets`](#craft-targets) | List configured targets as a JSON array |
 | [`craft config`](#craft-config) | Print the parsed and validated configuration as JSON |
-| [`craft validate`](#craft-validate) | Check the configuration for mistakes that `craft publish` finds late |
+| [`craft validate`](#craft-validate) | Check the configuration and Craft workflows for mistakes that show up late |
 | [`craft artifacts <command>`](#craft-artifacts) | List or download artifacts. Aliases: `a`, `artifact` |
 | [`craft workspace list`](#craft-workspace) | List release workspaces as a JSON array |
 | [`craft workspace affected --base REV`](#craft-workspace) | List the release workspaces that changes since a revision affect, as a JSON array |
@@ -68,10 +68,12 @@ finds one in your home or project directory.
 
 Creates `.craft.yml` in the current directory, with a target for each package
 registry it detects (npm, PyPI, crates.io, RubyGems, pub.dev, Hex) and a
-`github` target. It also adds `.github/workflows/release.yml` and
+`github` target. For a `Dockerfile`, it adds a `docker` target that copies the
+repository's `ghcr.io` image from the commit tag to the version tag. It also
+adds `.github/workflows/release.yml` and
 `.github/workflows/changelog-preview.yml`, which call Craft's
 [reusable workflows](../github-actions/). It shows the files and asks before it
-writes them.
+writes them, then lists the credentials each target needs for `craft publish`.
 
 Use `--skip-workflows` to write only the config, and `--force` to overwrite
 existing files. Without `--force`, it stops if `.craft.yml` exists and skips
@@ -143,7 +145,16 @@ Loads the configuration like every other command, then checks for mistakes that
 loading accepts but `craft publish` only finds late: unknown target names (which
 publish skips), duplicate target IDs, and `includeNames`, `excludeNames`, or
 `requireNames` patterns that are not `/regex/` strings. Without `--workspace`,
-it checks every workspace. It exits with status 1 when it finds a problem.
+it checks every workspace.
+
+It also checks the workflows in `.github/workflows` that use Craft's
+[action or reusable workflows](../github-actions/): changelog preview callers
+must run on `pull_request_target` and grant `pull-requests: write` and
+`statuses: write`, release callers must grant `contents: write`, and a checkout
+before the Craft action must use `fetch-depth: 0`. Permissions left to the
+repository default are not reported.
+
+It exits with status 1 when it finds a problem.
 
 ## craft artifacts
 

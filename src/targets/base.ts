@@ -12,9 +12,22 @@ import {
 } from '../artifact_providers/base';
 
 /**
+ * An environment variable that `craft publish` reads to authenticate a target.
+ */
+export interface TargetCredential {
+  /** Name of the environment variable */
+  name: string;
+  /** What it holds, and when it is not needed */
+  description: string;
+}
+
+/**
  * Base class for all remote targets
  */
 export class BaseTarget {
+  /** Credentials the target reads from the environment when publishing */
+  public static readonly credentials: readonly TargetCredential[] = [];
+
   public readonly id: string;
   protected readonly logger: typeof loggerRaw;
   /** Artifact provider */

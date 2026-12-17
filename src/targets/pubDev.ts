@@ -9,7 +9,7 @@ import { homedir, platform } from 'os';
 import { join, dirname } from 'path';
 import { load, dump } from 'js-yaml';
 import { createGitClient } from '../utils/git';
-import { BaseTarget } from './base';
+import { BaseTarget, TargetCredential } from './base';
 import { BaseArtifactProvider } from '../artifact_providers/base';
 import {
   GitHubGlobalConfig,
@@ -64,6 +64,17 @@ export type PubDevTargetConfig = PubDevTargetOptions &
  * concept of user-defined publish lifecycle hooks.
  */
 export class PubDevTarget extends BaseTarget {
+  public static readonly credentials: readonly TargetCredential[] = [
+    {
+      name: 'PUBDEV_ACCESS_TOKEN',
+      description: '`accessToken` from the pub.dev credentials file',
+    },
+    {
+      name: 'PUBDEV_REFRESH_TOKEN',
+      description: '`refreshToken` from the pub.dev credentials file',
+    },
+  ];
+
   /** Target name */
   public readonly name: string = 'pub-dev';
   /** Target options */
