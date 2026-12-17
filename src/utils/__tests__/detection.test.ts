@@ -1,9 +1,9 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { mkdirSync, writeFileSync, rmSync } from 'fs';
-import { join } from 'path';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { dirname, join } from 'path';
 import os from 'os';
 
-import { isCompiledGitHubAction } from '../detection';
+import { detectTargets, isCompiledGitHubAction } from '../detection';
 
 describe('isCompiledGitHubAction', () => {
   let tempDir: string;
@@ -181,5 +181,64 @@ runs:
 `,
     );
     expect(isCompiledGitHubAction(tempDir)).toBe(false);
+  });
+});
+
+describe('detectTargets', () => {
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(os.tmpdir(), 'craft-detect-'));
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  function write(file: string, content: string): void {
+    mkdirSync(dirname(join(tempDir, file)), { recursive: true });
+    writeFileSync(join(tempDir, file), content);
+  }
+
+  test('detects nothing in an empty directory', async () => {
+    expect(await detectTargets(tempDir)).toEqual([]);
+  });
+
+  test('detects a public npm package', async () => {
+    write('package.json', '{"name": "pkg"}');
+    expect(await detectTargets(tempDir)).toEqual([{ name: 'npm' }]);
+  });
+
+  test('skips a private npm package without workspaces', async () => {
+    write('package.json', '{"name": "pkg", "private": true}');
+    expect(await detectTargets(tempDir)).toEqual([]);
+  });
+
+  test('enables npm workspaces for a private root with public packages', async () => {
+    write('package.json', '{"private": true, "workspaces": ["packages/*"]}');
+    write('packages/a/package.json', '{"name": "a"}');
+    expect(await detectTargets(tempDir)).toEqual([
+      { name: 'npm', workspaces: true },
+    ]);
+  });
+
+  test('detects pypi, crates, gem, pub-dev, and hex manifests', async () => {
+    write('pyproject.toml', '[project]\nname = "pkg"\n');
+    write('Cargo.toml', '[package]\nname = "pkg"\n');
+    write('pkg.gemspec', '');
+    write('pubspec.yaml', 'name: pkg\n');
+    write('mix.exs', '');
+    expect(await detectTargets(tempDir)).toEqual([
+      { name: 'pypi' },
+      { name: 'crates' },
+      { name: 'gem' },
+      { name: 'pub-dev' },
+      { name: 'hex' },
+    ]);
+  });
+
+  test('skips a pyproject.toml without a package', async () => {
+    write('pyproject.toml', '[tool.ruff]\nline-length = 100\n');
+    expect(await detectTargets(tempDir)).toEqual([]);
   });
 });

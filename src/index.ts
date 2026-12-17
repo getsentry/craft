@@ -31,6 +31,8 @@ import * as workspace from './commands/workspace';
 import * as update from './commands/update';
 import * as completion from './commands/completion';
 import * as setup from './commands/setup';
+import * as init from './commands/init';
+import * as validate from './commands/validate';
 
 function printVersion(): void {
   if (!process.argv.includes('-v') && !process.argv.includes('--version')) {
@@ -108,10 +110,12 @@ async function main(): Promise<void> {
       'boolean-negation': false,
     })
     .env('CRAFT')
+    .command(init)
     .command(prepare)
     .command(publish)
     .command(targets)
     .command(config)
+    .command(validate)
     .command(artifacts)
     .command(changelog)
     .command(workspace)

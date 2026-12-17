@@ -10,11 +10,13 @@ installed version.
 
 | Command | Description |
 | --- | --- |
+| [`craft init`](#craft-init) | Create `.craft.yml` and release workflows for a new project |
 | [`craft prepare [NEW-VERSION]`](#craft-prepare) | Create and push a release branch. Aliases: `p`, `prerelease`, `prepublish`, `release` |
 | [`craft publish NEW-VERSION`](#craft-publish) | Publish artifacts to targets. Alias: `pp` |
 | [`craft changelog`](#craft-changelog) | Generate a changelog from git history |
 | [`craft targets`](#craft-targets) | List configured targets as a JSON array |
 | [`craft config`](#craft-config) | Print the parsed and validated configuration as JSON |
+| [`craft validate`](#craft-validate) | Check the configuration for mistakes that `craft publish` finds late |
 | [`craft artifacts <command>`](#craft-artifacts) | List or download artifacts. Aliases: `a`, `artifact` |
 | [`craft workspace list`](#craft-workspace) | List release workspaces as a JSON array |
 | [`craft workspace affected --base REV`](#craft-workspace) | List the release workspaces that changes since a revision affect, as a JSON array |
@@ -61,6 +63,19 @@ Provide credentials (`GITHUB_TOKEN`, `NPM_TOKEN`, and so on) through your
 shell or CI environment. Each [target](../targets/) lists the variables it
 needs. Craft no longer reads `.craft.env` files and warns at startup if it
 finds one in your home or project directory.
+
+## craft init
+
+Creates `.craft.yml` in the current directory, with a target for each package
+registry it detects (npm, PyPI, crates.io, RubyGems, pub.dev, Hex) and a
+`github` target. It also adds `.github/workflows/release.yml` and
+`.github/workflows/changelog-preview.yml`, which call Craft's
+[reusable workflows](../github-actions/). It shows the files and asks before it
+writes them.
+
+Use `--skip-workflows` to write only the config, and `--force` to overwrite
+existing files. Without `--force`, it stops if `.craft.yml` exists and skips
+workflows that exist.
 
 ## craft prepare
 
@@ -121,6 +136,14 @@ targets `craft publish` will run.
 Prints the parsed, processed, and validated configuration for the current
 project as JSON. With `--workspace`, prints the resolved configuration for that
 workspace.
+
+## craft validate
+
+Loads the configuration like every other command, then checks for mistakes that
+loading accepts but `craft publish` only finds late: unknown target names (which
+publish skips), duplicate target IDs, and `includeNames`, `excludeNames`, or
+`requireNames` patterns that are not `/regex/` strings. Without `--workspace`,
+it checks every workspace. It exits with status 1 when it finds a problem.
 
 ## craft artifacts
 

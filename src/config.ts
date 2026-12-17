@@ -1000,31 +1000,39 @@ export async function getGlobalGitHubConfig(
   let repoGitHubConfig = getConfiguration(clearCache).github || null;
 
   if (!repoGitHubConfig) {
-    const configDir = getConfigFileDir() || '.';
-    const git = createGitClient(configDir);
-    let remoteUrl;
-    try {
-      const remotes = await git.getRemotes(true);
-      const defaultRemote =
-        remotes.find(remote => remote.name === 'origin') || remotes[0];
-      remoteUrl =
-        defaultRemote &&
-        GitUrlParse(defaultRemote.refs.push || defaultRemote.refs.fetch);
-    } catch (error) {
-      logger.warn('Error when trying to get git remotes: ', error);
-    }
-
-    if (remoteUrl?.source === 'github.com') {
-      repoGitHubConfig = {
-        owner: remoteUrl.owner,
-        repo: remoteUrl.name,
-      };
-    }
+    repoGitHubConfig = await getGitHubConfigFromGit(getConfigFileDir() || '.');
   }
 
   _globalGitHubConfigCache = Object.freeze(repoGitHubConfig);
 
   return getGlobalGitHubConfig();
+}
+
+/**
+ * Infers the GitHub owner and repo from the `origin` remote (or the first
+ * remote) of the Git repository at `directory`.
+ *
+ * @returns The owner and repo, or null when no remote points to github.com
+ */
+export async function getGitHubConfigFromGit(
+  directory: string,
+): Promise<GitHubGlobalConfig | null> {
+  const git = createGitClient(directory);
+  let remoteUrl;
+  try {
+    const remotes = await git.getRemotes(true);
+    const defaultRemote =
+      remotes.find(remote => remote.name === 'origin') || remotes[0];
+    remoteUrl =
+      defaultRemote &&
+      GitUrlParse(defaultRemote.refs.push || defaultRemote.refs.fetch);
+  } catch (error) {
+    logger.warn('Error when trying to get git remotes: ', error);
+  }
+
+  return remoteUrl?.source === 'github.com'
+    ? { owner: remoteUrl.owner, repo: remoteUrl.name }
+    : null;
 }
 
 /**
