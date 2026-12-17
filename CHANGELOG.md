@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.21.0
+
+Repositories can now manage registry metadata from root JSON files, while container publishing keeps floating tags aligned across supported platforms.
+
+### New Features ✨
+
+Repositories can manage registry metadata from root JSON files, with validation and authoritative field synchronization.
+
+#### Registry
+
+SDK repositories can define registry metadata in a repository-root JSON file, including names, documentation URLs, platforms, categories, and features. Releases validate and sync those fields, removing omitted fields; inline name or documentation URLs alongside metadata are configuration errors. Registry entries also record direct runtime dependencies on supported package registries, while unavailable indexing preserves the previous release’s data with a warning.
+
+- Record the registry packages an SDK depends on by @BYK with @sentry-junior in [#1035](https://github.com/getsentry/craft/pull/1035)
+- Sync SDK metadata from the SDK repository by @BYK with @sentry-junior in [#1034](https://github.com/getsentry/craft/pull/1034)
+
+### Internal Changes 🔧
+
+Container publishing now updates platform-specific floating tags while excluding prereleases.
+
+- (deps) Bump semver from 7.8.5 to 7.8.6 in /docs in the npm_and_yarn group across 1 directory by @BYK with @dependabot and @sentry-junior in [#1033](https://github.com/getsentry/craft/pull/1033)
+- (release) Move Craft's latest and stable image tags to floatingTags by @BYK with @sentry-junior in [#1031](https://github.com/getsentry/craft/pull/1031)
+
 ## 3.20.0
 
 ### New Features ✨
