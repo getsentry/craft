@@ -3,7 +3,7 @@ import { join } from 'path';
 
 import { createGitClient } from '../utils/git';
 
-import { BaseTarget } from './base';
+import { BaseTarget, TargetCredential } from './base';
 import { withTempDir } from '../utils/files';
 import { checkExecutableIsPresent, spawnProcess } from '../utils/system';
 import { MIX_VERSION_PATTERNS } from '../utils/versionPatterns';
@@ -30,6 +30,10 @@ const MIX_BIN = process.env.MIX_BIN || DEFAULT_MIX_BIN;
  * concept of user-defined publish lifecycle hooks.
  */
 export class HexTarget extends BaseTarget {
+  public static readonly credentials: readonly TargetCredential[] = [
+    { name: 'HEX_API_KEY', description: 'hex.pm API key' },
+  ];
+
   /** Target name */
   public readonly name: string = 'hex';
   /** GitHub repo configuration */

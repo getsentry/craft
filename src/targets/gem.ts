@@ -12,7 +12,7 @@ import {
   GEMSPEC_VERSION_REGEX,
   VERSION_RB_REGEX,
 } from '../utils/versionPatterns';
-import { BaseTarget } from './base';
+import { BaseTarget, TargetCredential } from './base';
 import { TargetConfig } from '../schemas/project_config';
 import { logger } from '../logger';
 
@@ -32,6 +32,13 @@ const DEFAULT_GEM_REGEX = /^.*(\.gem)$/;
  * Target responsible for publishing releases to Ruby Gems (https://rubygems.org)
  */
 export class GemTarget extends BaseTarget {
+  public static readonly credentials: readonly TargetCredential[] = [
+    {
+      name: 'GEM_HOST_API_KEY',
+      description: 'RubyGems API key, not needed after `gem login`',
+    },
+  ];
+
   /** Target name */
   public readonly name: string = 'gem';
 

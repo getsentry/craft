@@ -27,7 +27,7 @@ import {
   topologicalSortPackages,
   WorkspacePackage,
 } from '../utils/workspaces';
-import { BaseTarget } from './base';
+import { BaseTarget, TargetCredential } from './base';
 import {
   BaseArtifactProvider,
   RemoteArtifact,
@@ -200,6 +200,14 @@ interface NpmPublishOptions {
  * Target responsible for publishing releases on NPM
  */
 export class NpmTarget extends BaseTarget {
+  public static readonly credentials: readonly TargetCredential[] = [
+    {
+      name: 'NPM_TOKEN',
+      description:
+        'npm automation token, not needed with trusted publishing (OIDC)',
+    },
+  ];
+
   /** Target name */
   public readonly name: string = 'npm';
   /** Target options */

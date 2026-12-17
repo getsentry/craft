@@ -13,7 +13,7 @@ import {
   spawnProcess,
 } from '../utils/system';
 import { setTomlVersion } from '../utils/versionPatterns';
-import { BaseTarget } from './base';
+import { BaseTarget, TargetCredential } from './base';
 import { logger } from '../logger';
 
 const DEFAULT_TWINE_BIN = 'twine';
@@ -43,6 +43,14 @@ export interface PypiTargetOptions {
  * Target responsible for publishing releases on PyPI (Python package index)
  */
 export class PypiTarget extends BaseTarget {
+  public static readonly credentials: readonly TargetCredential[] = [
+    {
+      name: 'TWINE_USERNAME',
+      description: 'PyPI username, `__token__` for an API token',
+    },
+    { name: 'TWINE_PASSWORD', description: 'PyPI password or API token' },
+  ];
+
   /** Target name */
   public readonly name: string = 'pypi';
   /** Target options */

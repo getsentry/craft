@@ -26,6 +26,7 @@ vi.mock('../../utils/version', async importOriginal => ({
 }));
 
 import { validateConfiguration } from '../../config';
+import { getTargetByName } from '../../targets';
 import { describeCredentials, initMain, renderCraftConfig } from '../init';
 
 describe('renderCraftConfig', () => {
@@ -43,7 +44,7 @@ describe('renderCraftConfig', () => {
 });
 
 describe('describeCredentials', () => {
-  test('lists each target once with its docs page', () => {
+  test('lists the credentials each target declares, once per target', () => {
     expect(
       describeCredentials([
         { name: 'crates' },
@@ -51,10 +52,21 @@ describe('describeCredentials', () => {
         { name: 'github', id: 'second' },
       ]),
     ).toBe(
-      '  crates: CRATES_IO_TOKEN (https://craft.sentry.dev/targets/crates/)\n' +
-        '  github: GITHUB_TOKEN (https://craft.sentry.dev/targets/github/)',
+      [
+        '  crates (https://craft.sentry.dev/targets/crates/):',
+        '    CRATES_IO_TOKEN: crates.io API token',
+        '  github (https://craft.sentry.dev/targets/github/):',
+        '    GITHUB_TOKEN: Token that can push tags and create releases',
+      ].join('\n'),
     );
   });
+
+  test.each(['npm', 'pypi', 'crates', 'gem', 'pub-dev', 'hex', 'docker'])(
+    'the %s target, which init can propose, declares credentials',
+    name => {
+      expect(getTargetByName(name)?.credentials.length).toBeGreaterThan(0);
+    },
+  );
 });
 
 describe('initMain', () => {

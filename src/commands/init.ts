@@ -6,6 +6,7 @@ import type { Argv } from 'yargs';
 import { CONFIG_FILE_NAME, getGitHubConfigFromGit } from '../config';
 import { logger } from '../logger';
 import type { TargetConfig } from '../schemas/project_config';
+import { getTargetByName } from '../targets';
 import { detectTargets } from '../utils/detection';
 import { safeFs } from '../utils/dryRun';
 import { ConfigurationError, handleGlobalError } from '../utils/errors';
@@ -70,28 +71,19 @@ jobs:
     uses: getsentry/craft/.github/workflows/changelog-preview.yml@v3
 `;
 
-// What `craft publish` needs for each target that `craft init` proposes.
-const TARGET_CREDENTIALS: Record<string, string> = {
-  npm: 'NPM_TOKEN, or npm trusted publishing (OIDC)',
-  pypi: 'TWINE_USERNAME and TWINE_PASSWORD',
-  crates: 'CRATES_IO_TOKEN',
-  gem: 'RubyGems credentials from `gem login`',
-  'pub-dev': 'PUBDEV_ACCESS_TOKEN and PUBDEV_REFRESH_TOKEN',
-  hex: 'HEX_API_KEY',
-  docker: 'GITHUB_TOKEN with the packages: write permission',
-  github: 'GITHUB_TOKEN',
-};
-
 /**
- * Lists the credentials that `craft publish` needs for each target, with a
- * link to the target's docs.
+ * Lists the credentials that each target declares for `craft publish`, with
+ * a link to the target's docs.
  */
 export function describeCredentials(targets: TargetConfig[]): string {
   return [...new Set(targets.map(target => target.name))]
-    .map(
-      name =>
-        `  ${name}: ${TARGET_CREDENTIALS[name]} ` +
-        `(https://craft.sentry.dev/targets/${name}/)`,
+    .map(target =>
+      [
+        `  ${target} (https://craft.sentry.dev/targets/${target}/):`,
+        ...(getTargetByName(target)?.credentials ?? []).map(
+          ({ name, description }) => `    ${name}: ${description}`,
+        ),
+      ].join('\n'),
     )
     .join('\n');
 }
