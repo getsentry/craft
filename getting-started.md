@@ -31,6 +31,8 @@ Craft talks to GitHub for almost everything, so export a `GITHUB_TOKEN` with `re
 
 ## Integrate your project
 
+To start, run `craft init` in the repository root. It detects your package registries and writes `.craft.yml` plus release and changelog preview workflows, covering steps 3 and 4 below. Then run `craft validate`. See [`craft init`](https://craft.sentry.dev/cli.md#craft-init).
+
 1. **Build release branches in CI.** Make sure your build workflow runs on release branches:
 
    ```yaml

@@ -12,11 +12,13 @@ Run `craft <command> --help` for the authoritative list of options in your insta
 
 | Command | Description |
 | --- | --- |
+| [`craft init`](#craft-init) | Create `.craft.yml` and release workflows for a new project |
 | [`craft prepare [NEW-VERSION]`](#craft-prepare) | Create and push a release branch. Aliases: `p`, `prerelease`, `prepublish`, `release` |
 | [`craft publish NEW-VERSION`](#craft-publish) | Publish artifacts to targets. Alias: `pp` |
 | [`craft changelog`](#craft-changelog) | Generate a changelog from git history |
 | [`craft targets`](#craft-targets) | List configured targets as a JSON array |
 | [`craft config`](#craft-config) | Print the parsed and validated configuration as JSON |
+| [`craft validate`](#craft-validate) | Check the configuration and Craft workflows for mistakes that show up late |
 | [`craft artifacts <command>`](#craft-artifacts) | List or download artifacts. Aliases: `a`, `artifact` |
 | [`craft workspace list`](#craft-workspace) | List release workspaces as a JSON array |
 | [`craft workspace affected --base REV`](#craft-workspace) | List the release workspaces that changes since a revision affect, as a JSON array |
@@ -58,6 +60,12 @@ Craft relies heavily on GitHub. Set `GITHUB_TOKEN` to a [GitHub personal access 
 
 Provide credentials (`GITHUB_TOKEN`, `NPM_TOKEN`, and so on) through your shell or CI environment. Each [target](https://craft.sentry.dev/targets.md) lists the variables it needs. Craft no longer reads `.craft.env` files and warns at startup if it finds one in your home or project directory.
 
+## craft init
+
+Creates `.craft.yml` in the current directory, with a target for each package registry it detects (npm, PyPI, crates.io, RubyGems, pub.dev, Hex) and a `github` target. For a `Dockerfile`, it adds a `docker` target that copies the repository’s `ghcr.io` image from the commit tag to the version tag. It also adds `.github/workflows/release.yml` and `.github/workflows/changelog-preview.yml`, which call Craft’s [reusable workflows](https://craft.sentry.dev/github-actions.md). It shows the files and asks before it writes them, then lists the credentials each target needs for `craft publish`.
+
+Use `--skip-workflows` to write only the config, and `--force` to overwrite existing files. Without `--force`, it stops if `.craft.yml` exists and skips workflows that exist.
+
 ## craft prepare
 
 Creates a release branch, bumps versions, checks or generates the changelog, and pushes the branch. See [Release Workflow → Prepare](https://craft.sentry.dev/release-workflow.md#prepare).
@@ -73,6 +81,7 @@ Creates a release branch, bumps versions, checks or generates the changelog, and
 | `--publish` | Run `craft publish` right after a successful prepare. |
 | `--remote` | Git remote to push to. Default: `origin`. |
 | `--config-from` | Load `.craft.yml` from this remote branch instead of the local file. |
+| `--skip-if-pending` | Exit successfully without preparing when another release is pending, the new version is already released, or `auto` finds no commits since the last release. In GitHub Actions, sets the `skipped` output to `true`. |
 
 ## craft publish
 
@@ -108,6 +117,14 @@ Prints the IDs of the configured targets as a JSON array, after expanding npm an
 ## craft config
 
 Prints the parsed, processed, and validated configuration for the current project as JSON. With `--workspace`, prints the resolved configuration for that workspace.
+
+## craft validate
+
+Loads the configuration like every other command, then checks for mistakes that loading accepts but `craft publish` only finds late: unknown target names (which publish skips), duplicate target IDs, and `includeNames`, `excludeNames`, or `requireNames` patterns that are not `/regex/` strings. Without `--workspace`, it checks every workspace.
+
+It also checks the workflows in `.github/workflows` that use Craft’s [action or reusable workflows](https://craft.sentry.dev/github-actions.md): changelog preview callers must run on `pull_request_target` and grant `pull-requests: write` and `statuses: write`, release callers must grant `contents: write`, and a checkout before the Craft action must use `fetch-depth: 0`. Permissions left to the repository default are not reported.
+
+It exits with status 1 when it finds a problem.
 
 ## craft artifacts
 

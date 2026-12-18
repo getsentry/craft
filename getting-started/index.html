@@ -86,6 +86,10 @@ updates, and shell completion. In GitHub Actions, the
 <p>Craft talks to GitHub for almost everything, so export a <code dir="auto">GITHUB_TOKEN</code> with
 <code dir="auto">repo</code> scope before running it locally. See <a href="../cli/#github-token">CLI → GitHub token</a>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="integrate-your-project">Integrate your project</h2><a class="sl-anchor-link" href="#integrate-your-project"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Integrate your project”</span></a></div>
+<p>To start, run <code dir="auto">craft init</code> in the repository root. It detects your package
+registries and writes <code dir="auto">.craft.yml</code> plus release and changelog preview
+workflows, covering steps 3 and 4 below. Then run <code dir="auto">craft validate</code>. See
+<a href="../cli/#craft-init"><code dir="auto">craft init</code></a>.</p>
 <ol>
 <li>
 <p><strong>Build release branches in CI.</strong> Make sure your build workflow runs on
