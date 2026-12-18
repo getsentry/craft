@@ -53,6 +53,7 @@ jobs:
 | `path`                           | The path that Craft will run inside. Cannot be combined with `workspace`.                                                              | `.`                                  |
 | `workspace`                      | [Release workspace](../workspaces/) to prepare and publish.                                                                             |                                      |
 | `craft_config_from_merge_target` | Use the craft config from the merge target branch.                                                                                      | `false`                              |
+| `skip_if_pending`                | Succeed without preparing or requesting a publish when another release is pending or the new version is already released. For automatic releases that run on every push. | `false`                              |
 | `craft_version`                  | Craft version to install: a release tag, `latest`, `nightly`, or `nightly-<full commit SHA>`. See [Test a Craft nightly](#test-a-craft-nightly). | Matches the workflow ref             |
 | `llm`                            | JSON object with AI summary `endpoint`, `model`, and `apiKeyEnv`. See [AI summary authentication](#ai-summary-authentication).          | `vars.CRAFT_AI_LLM`                  |
 
@@ -67,6 +68,7 @@ The workflow also accepts an optional `llm_api_key` secret for AI summaries.
 | `sha`          | The commit SHA on the release branch         |
 | `previous_tag` | The tag before this release (for diff links) |
 | `changelog`    | The changelog for this release (may be truncated for large repos) |
+| `skipped`      | `"true"` when `skip_if_pending` skipped the release |
 
 ### Option 2: Composite Action
 

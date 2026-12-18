@@ -39,6 +39,13 @@ inputs:
     description: Use the craft config from the merge target branch
     required: false
     default: 'false'
+  skip_if_pending:
+    description: >
+      Succeed without preparing or requesting a publish when another release
+      is pending or the new version is already released. For automatic
+      releases that run on every push.
+    required: false
+    default: 'false'
   craft_version:
     description: >
       Version of Craft to install (release tag, "latest", "nightly", or
@@ -83,6 +90,9 @@ outputs:
   issue_url:
     description: The URL of the created publish request issue
     value: ${{ steps.request-publish.outputs.issue_url }}
+  skipped:
+    description: '"true" when skip_if_pending skipped the release'
+    value: ${{ steps.craft.outputs.skipped }}
 
 runs:
   using: 'composite'
@@ -186,6 +196,7 @@ runs:
         AI_SUMMARY_TOKEN: ${{ inputs.llm_api_key || env.AI_SUMMARY_TOKEN }}
         CRAFT_CONFIG_FROM_MERGE_TARGET: ${{ inputs.craft_config_from_merge_target }}
         MERGE_TARGET: ${{ inputs.merge_target }}
+        SKIP_IF_PENDING: ${{ inputs.skip_if_pending }}
         VERSION: ${{ inputs.version }}
         WORKSPACE: ${{ inputs.workspace }}
       working-directory: ${{ inputs.path }}
@@ -206,6 +217,9 @@ runs:
         if [[ "$LLM_API_KEY_INPUT_SET" == 'true' ]]; then
           CRAFT_ARGS+=(--ai-api-key-env AI_SUMMARY_TOKEN)
         fi
+        if [[ "$SKIP_IF_PENDING" == 'true' ]]; then
+          CRAFT_ARGS+=(--skip-if-pending)
+        fi
 
         # Version is optional - if not provided, Craft uses versioning.policy from config
         VERSION_ARG=()
@@ -217,6 +231,7 @@ runs:
 
     - name: Read Craft Targets
       id: craft-targets
+      if: steps.craft.outputs.skipped != 'true'
       shell: bash
       working-directory: ${{ inputs.path }}
       env:
@@ -246,6 +261,7 @@ runs:
 
     - name: Request publish
       id: request-publish
+      if: steps.craft.outputs.skipped != 'true'
       shell: bash
       env:
         # NOTE: CHANGELOG is read from a file to avoid E2BIG errors.

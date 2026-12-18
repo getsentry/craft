@@ -70,6 +70,11 @@ on:
         type: string
         required: false
         default: 'false'
+      skip_if_pending:
+        description: Succeed without preparing when a release is pending or the version is already released
+        type: string
+        required: false
+        default: 'false'
       llm:
         description: JSON object with AI summary endpoint, model, and apiKeyEnv
         type: string
@@ -97,6 +102,9 @@ on:
       changelog:
         description: The changelog for this release (may be truncated for large repos)
         value: ${{ jobs.release.outputs.changelog }}
+      skipped:
+        description: '"true" when skip_if_pending skipped the release'
+        value: ${{ jobs.release.outputs.skipped }}
 
 jobs:
   # Build job only for Craft's own releases (dogfooding)
@@ -122,6 +130,7 @@ jobs:
       sha: ${{ steps.craft-local.outputs.sha || steps.craft-action.outputs.sha }}
       previous_tag: ${{ steps.craft-local.outputs.previous_tag || steps.craft-action.outputs.previous_tag }}
       changelog: ${{ steps.craft-local.outputs.changelog || steps.craft-action.outputs.changelog }}
+      skipped: ${{ steps.craft-action.outputs.skipped }}
     steps:
       # For Craft repo: use the release bot token
       - name: Get auth token
@@ -182,5 +191,6 @@ jobs:
           workspace: ${{ inputs.workspace }}
           craft_version: ${{ inputs.craft_version }}
           craft_config_from_merge_target: ${{ inputs.craft_config_from_merge_target }}
+          skip_if_pending: ${{ inputs.skip_if_pending }}
           llm: ${{ inputs.llm || vars.CRAFT_AI_LLM }}
           llm_api_key: ${{ secrets.llm_api_key }}
