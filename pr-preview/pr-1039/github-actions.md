@@ -58,7 +58,7 @@ jobs:
 | `path` | The path that Craft will run inside. Cannot be combined with `workspace`. | `.` |
 | `workspace` | [Release workspace](https://craft.sentry.dev/pr-preview/pr-1039/workspaces.md) to prepare and publish. |  |
 | `craft_config_from_merge_target` | Use the craft config from the merge target branch. | `false` |
-| `skip_if_pending` | Succeed without preparing or requesting a publish when another release is pending or the new version is already released. For automatic releases that run on every push. | `false` |
+| `skip_if_pending` | Succeed without preparing or requesting a publish when another release is pending, the new version is already released, or `auto` finds no commits since the last release. For automatic releases that run on every push. | `false` |
 | `craft_version` | Craft version to install: a release tag, `latest`, `nightly`, or `nightly-<full commit SHA>`. See [Test a Craft nightly](#test-a-craft-nightly). | Matches the workflow ref |
 | `llm` | JSON object with AI summary `endpoint`, `model`, and `apiKeyEnv`. See [AI summary authentication](#ai-summary-authentication). | `vars.CRAFT_AI_LLM` |
 
@@ -192,6 +192,44 @@ jobs:
     secrets: inherit
 ```
 
+
+### Release Train Example
+
+To release every change automatically, run `version: auto` on every push with `skip_if_pending`. A push that lands while a release is waiting to publish skips instead of failing. Also run on published releases, so once the waiting release ships, the next run picks up the changes that the skipped pushes left out:
+
+```yaml
+name: Release Train
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+
+
+concurrency: release-train
+
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A release event checks out its tag by default.
+          ref: main
+          fetch-depth: 0
+      - uses: getsentry/craft@v2
+        with:
+          version: auto
+          skip_if_pending: 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+
+A run with no commits since the last release skips too. GitHub doesn’t start workflows for releases that `GITHUB_TOKEN` creates, so the `release` trigger fires only when the release is published with another token, such as a GitHub App token.
 
 ## Changelog Preview
 
