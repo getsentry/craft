@@ -9,7 +9,7 @@ import {
   type BumpType,
   type ChangelogResult,
 } from './changelog';
-import { ConfigurationError } from './errors';
+import { ConfigurationError, NothingToReleaseError } from './errors';
 
 // Re-export for convenience
 export { BUMP_TYPES, isBumpType, type BumpType, type ChangelogResult };
@@ -113,7 +113,7 @@ export function validateBumpType(
   result: ChangelogResult,
 ): asserts result is ChangelogResult & { bumpType: BumpType } {
   if (result.totalCommits === 0) {
-    throw new ConfigurationError(
+    throw new NothingToReleaseError(
       'Cannot determine version automatically: no commits found since the last release.',
     );
   }

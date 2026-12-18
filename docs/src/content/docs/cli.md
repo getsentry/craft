@@ -97,7 +97,7 @@ See [Versioning](../versioning/#choosing-the-next-version).
 | `--publish` | Run `craft publish` right after a successful prepare. |
 | `--remote` | Git remote to push to. Default: `origin`. |
 | `--config-from` | Load `.craft.yml` from this remote branch instead of the local file. |
-| `--skip-if-pending` | Exit successfully without preparing when another release is pending or the new version is already released. In GitHub Actions, sets the `skipped` output to `true`. |
+| `--skip-if-pending` | Exit successfully without preparing when another release is pending, the new version is already released, or `auto` finds no commits since the last release. In GitHub Actions, sets the `skipped` output to `true`. |
 
 ## craft publish
 

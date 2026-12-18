@@ -41,6 +41,7 @@ import {
 import {
   ConfigurationError,
   handleGlobalError,
+  NothingToReleaseError,
   reportError,
 } from '../utils/errors';
 import {
@@ -133,8 +134,9 @@ export const builder: CommandBuilder = (yargs: Argv) =>
     .option('skip-if-pending', {
       default: false,
       description:
-        'Exit successfully without preparing when another release is pending ' +
-        'or the new version is already released',
+        'Exit successfully without preparing when another release is pending, ' +
+        'the new version is already released, or "auto" finds no commits ' +
+        'since the last release',
       type: 'boolean',
     })
     .option('calver-offset', {
@@ -906,11 +908,25 @@ export async function prepareMain(argv: PrepareOptions): Promise<any> {
     checkGitStatus(repoStatus, rev);
   }
 
+  const skipRelease = (reason: string): void => {
+    logger.info(`Skipping the release: ${reason}`);
+    setGitHubActionsOutput('skipped', 'true');
+  };
+
   // Resolve version from input, policy, or automatic detection
-  const newVersion = await resolveVersion(git, {
-    versionArg: argv.newVersion,
-    calverOffset: argv.calverOffset,
-  });
+  let newVersion: string;
+  try {
+    newVersion = await resolveVersion(git, {
+      versionArg: argv.newVersion,
+      calverOffset: argv.calverOffset,
+    });
+  } catch (error) {
+    if (argv.skipIfPending && error instanceof NothingToReleaseError) {
+      skipRelease(error.message);
+      return;
+    }
+    throw error;
+  }
   const branchPrefix =
     config.releaseBranchPrefix || DEFAULT_RELEASE_BRANCH_NAME;
   const branchName = `${branchPrefix}/${newVersion}`;
@@ -926,8 +942,7 @@ export async function prepareMain(argv: PrepareOptions): Promise<any> {
     if (!argv.skipIfPending) {
       throw new ConfigurationError(blocker);
     }
-    logger.info(`Skipping the release: ${blocker}`);
-    setGitHubActionsOutput('skipped', 'true');
+    skipRelease(blocker);
     return;
   }
 

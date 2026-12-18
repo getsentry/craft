@@ -71,7 +71,7 @@ on:
         required: false
         default: 'false'
       skip_if_pending:
-        description: Succeed without preparing when a release is pending or the version is already released
+        description: Succeed without preparing when a release is pending, the version is already released, or auto finds no new commits
         type: string
         required: false
         default: 'false'

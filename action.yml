@@ -42,8 +42,9 @@ inputs:
   skip_if_pending:
     description: >
       Succeed without preparing or requesting a publish when another release
-      is pending or the new version is already released. For automatic
-      releases that run on every push.
+      is pending, the new version is already released, or "auto" finds no
+      commits since the last release. For automatic releases that run on
+      every push.
     required: false
     default: 'false'
   craft_version:
