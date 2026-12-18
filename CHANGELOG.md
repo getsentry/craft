@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.22.0
+
+### New Features ✨
+
+- (init) Detect Docker, list credentials, and validate workflows by @BYK with @sentry-junior in [#1038](https://github.com/getsentry/craft/pull/1038)
+- (prepare) Add --skip-if-pending to skip instead of failing by @BYK with @sentry-junior in [#1039](https://github.com/getsentry/craft/pull/1039)
+- Add craft init and craft validate commands by @BYK with @sentry-junior in [#1036](https://github.com/getsentry/craft/pull/1036)
+
+### Internal Changes 🔧
+
+- Isolate tests from the machine's Git and npm config by @BYK with @sentry-junior in [#1037](https://github.com/getsentry/craft/pull/1037)
+
 ## 3.21.0
 
 Repositories can now manage registry metadata from root JSON files, while container publishing keeps floating tags aligned across supported platforms.
