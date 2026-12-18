@@ -20,6 +20,11 @@ export class ConfigurationError extends Error {
 }
 
 /**
+ * Raised when automatic versioning finds no commits since the last release.
+ */
+export class NothingToReleaseError extends ConfigurationError {}
+
+/**
  * Writes an error or message to "error" log if in dry-mode, throws an error
  * otherwise
  *

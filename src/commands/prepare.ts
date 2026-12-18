@@ -41,6 +41,7 @@ import {
 import {
   ConfigurationError,
   handleGlobalError,
+  NothingToReleaseError,
   reportError,
 } from '../utils/errors';
 import {
@@ -130,6 +131,14 @@ export const builder: CommandBuilder = (yargs: Argv) =>
         'Load .craft.yml from the specified remote branch instead of local file',
       type: 'string',
     })
+    .option('skip-if-pending', {
+      default: false,
+      description:
+        'Exit successfully without preparing when another release is pending, ' +
+        'the new version is already released, or "auto" finds no commits ' +
+        'since the last release',
+      type: 'boolean',
+    })
     .option('calver-offset', {
       description:
         'Days to go back for CalVer date calculation (overrides config)',
@@ -157,6 +166,8 @@ interface PrepareOptions {
   configFrom?: string;
   /** Override CalVer offset (days to go back) */
   calverOffset?: number;
+  /** Skip, without failing, when a release is pending or already done */
+  skipIfPending?: boolean;
 }
 
 /**
@@ -217,7 +228,7 @@ export function checkVersionOrPart(argv: Arguments<any>, _opt: any): boolean {
 }
 
 /**
- * Verifies on every push destination that no release is pending and that the
+ * Checks on every push destination that no release is pending and that the
  * new version was not released yet.
  *
  * A release branch is the release lock: prepare pushes it with an
@@ -234,14 +245,16 @@ export function checkVersionOrPart(argv: Arguments<any>, _opt: any): boolean {
  * @param branchPrefix Prefix of release branch names
  * @param tagPrefix Prefix of release tag names
  * @param newVersion Version we are releasing
+ * @returns Why the version can't be prepared, or undefined when it can
+ * @throws ConfigurationError When a push destination can't be inspected
  */
-async function checkRemoteReleaseState(
+async function findReleaseBlocker(
   git: SimpleGit,
   remoteName: string,
   branchPrefix: string,
   tagPrefix: string,
   newVersion: string,
-): Promise<void> {
+): Promise<string | undefined> {
   const inspectionError = `Failed to inspect push destinations for remote "${remoteName}".`;
   const pushUrlOutput = await git
     .raw('remote', 'get-url', '--push', '--all', '--', remoteName)
@@ -281,10 +294,10 @@ async function checkRemoteReleaseState(
     );
 
     if (releasedVersions.has(newVersion)) {
-      throw new ConfigurationError(
+      return (
         `Tag "${tagPrefix}${newVersion}" already exists on remote "${remoteName}". ` +
-          `Version ${newVersion} is already released. ` +
-          'Prepare a newer version from a revision that includes it.',
+        `Version ${newVersion} is already released. ` +
+        'Prepare a newer version from a revision that includes it.'
       );
     }
 
@@ -292,23 +305,24 @@ async function checkRemoteReleaseState(
       version => !releasedVersions.has(version),
     );
     if (pending.includes(newVersion)) {
-      throw new ConfigurationError(
+      return (
         `Release branch "${branchPrefix}/${newVersion}" already exists on remote "${remoteName}". ` +
-          `A release for version ${newVersion} is already pending. ` +
-          'Resume and publish it before preparing another release.',
+        `A release for version ${newVersion} is already pending. ` +
+        'Resume and publish it before preparing another release.'
       );
     }
     if (pending.length > 0) {
       const branches = pending
         .map(version => `"${branchPrefix}/${version}"`)
         .join(', ');
-      throw new ConfigurationError(
+      return (
         `Another release is already pending on remote "${remoteName}": ` +
-          `${branches} has no release tag. ` +
-          'Publish it before preparing another release.',
+        `${branches} has no release tag. ` +
+        'Publish it before preparing another release.'
       );
     }
   }
+  return undefined;
 }
 
 /**
@@ -894,22 +908,43 @@ export async function prepareMain(argv: PrepareOptions): Promise<any> {
     checkGitStatus(repoStatus, rev);
   }
 
+  const skipRelease = (reason: string): void => {
+    logger.info(`Skipping the release: ${reason}`);
+    setGitHubActionsOutput('skipped', 'true');
+  };
+
   // Resolve version from input, policy, or automatic detection
-  const newVersion = await resolveVersion(git, {
-    versionArg: argv.newVersion,
-    calverOffset: argv.calverOffset,
-  });
+  let newVersion: string;
+  try {
+    newVersion = await resolveVersion(git, {
+      versionArg: argv.newVersion,
+      calverOffset: argv.calverOffset,
+    });
+  } catch (error) {
+    if (argv.skipIfPending && error instanceof NothingToReleaseError) {
+      skipRelease(error.message);
+      return;
+    }
+    throw error;
+  }
   const branchPrefix =
     config.releaseBranchPrefix || DEFAULT_RELEASE_BRANCH_NAME;
   const branchName = `${branchPrefix}/${newVersion}`;
 
-  await checkRemoteReleaseState(
+  const blocker = await findReleaseBlocker(
     git,
     argv.remote,
     branchPrefix,
     getGitTagPrefix(),
     newVersion,
   );
+  if (blocker) {
+    if (!argv.skipIfPending) {
+      throw new ConfigurationError(blocker);
+    }
+    skipRelease(blocker);
+    return;
+  }
 
   // Emit resolved version for GitHub Actions
   setGitHubActionsOutput('version', newVersion);
