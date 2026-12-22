@@ -223,11 +223,29 @@ describe('SDK metadata', () => {
     );
   });
 
-  it('rejects metadata next to the fields it replaces', () => {
-    expect(() =>
-      makeTarget({ metadata: 'sentry-registry.json', name: 'Python' }),
-    ).toThrow(ConfigurationError);
+  it('keeps inline metadata as it is', () => {
+    const metadata = { platforms: ['python'] };
+    const target = makeTarget({ metadata });
+
+    expect(target.registryConfig[0].metadata).toEqual(metadata);
   });
+
+  it.each([null, '', true, ['python']])('rejects %j as metadata', metadata => {
+    expect(() => makeTarget({ metadata })).toThrow(
+      '"metadata" of "pypi:sentry-sdk" must be a file path or a mapping',
+    );
+  });
+
+  it.each(['sentry-registry.json', { platforms: ['python'] }])(
+    'rejects metadata %j next to an option it replaces',
+    metadata => {
+      expect(() =>
+        makeTarget({ metadata, mainDocsUrl: 'https://docs.sentry.io/' }),
+      ).toThrow(
+        '"pypi:sentry-sdk" sets "mainDocsUrl" next to "metadata". Set "main_docs_url"',
+      );
+    },
+  );
 
   it('rejects metadata for apps', () => {
     expect(() =>
@@ -235,57 +253,58 @@ describe('SDK metadata', () => {
     ).toThrow(ConfigurationError);
   });
 
-  it('reads metadata that matches the registry schema', () => {
+  it('loads the same fields from a file and from .craft.yml', () => {
+    const fields = { platforms: ['python', 'python-django'] };
     writeFileSync(
       metadataPath,
-      JSON.stringify({
-        $schema: 'https://example.com/schema.json',
-        name: 'Python',
-        main_docs_url: 'https://docs.sentry.io/platforms/python/',
-        platforms: ['python', 'python-django'],
-      }),
+      JSON.stringify({ $schema: 'https://example.com/schema.json', ...fields }),
     );
     const target = makeTarget({});
 
-    expect(target.loadSdkMetadata(metadataPath, registryDir)).toEqual({
-      fields: {
-        name: 'Python',
-        main_docs_url: 'https://docs.sentry.io/platforms/python/',
-        platforms: ['python', 'python-django'],
-      },
-      ownedFields: ['name', 'main_docs_url', 'api_docs_url', 'platforms'],
-    });
+    for (const metadata of [metadataPath, fields]) {
+      expect(
+        target.loadSdkMetadata('pypi:sentry-sdk', metadata, registryDir),
+      ).toEqual(fields);
+    }
   });
 
-  it('rejects metadata that does not match the registry schema', () => {
-    writeFileSync(
-      metadataPath,
-      JSON.stringify({ name: 'Python', platforms: 'python' }),
-    );
+  it('names the package and each field that breaks the registry schema', () => {
+    const fields = {
+      mainDocsUrl: 'https://docs.sentry.io/',
+      platforms: 'python',
+    };
+    writeFileSync(metadataPath, JSON.stringify(fields));
     const target = makeTarget({});
 
-    expect(() => target.loadSdkMetadata(metadataPath, registryDir)).toThrow(
-      /main_docs_url[\s\S]*metadata\/platforms must be array/,
-    );
+    for (const [metadata, source] of [
+      [metadataPath, metadataPath],
+      [fields, '.craft.yml'],
+    ] as const) {
+      expect(() =>
+        target.loadSdkMetadata('pypi:sentry-sdk', metadata, registryDir),
+      ).toThrow(
+        `Metadata of "pypi:sentry-sdk" in ${source} does not match the release registry's schema: ` +
+          'metadata must NOT have additional properties ("mainDocsUrl"), ' +
+          'metadata/platforms must be array',
+      );
+    }
   });
 
   it('fails when the registry has no metadata schema', () => {
-    writeFileSync(metadataPath, JSON.stringify({ name: 'Python' }));
     const target = makeTarget({});
 
-    expect(() => target.loadSdkMetadata(metadataPath, dir)).toThrow(
-      /SDK metadata schema/,
-    );
+    expect(() =>
+      target.loadSdkMetadata('pypi:sentry-sdk', { name: 'Python' }, dir),
+    ).toThrow(/SDK metadata schema/);
   });
 
-  it('replaces every owned field of the manifest with the file', async () => {
+  it('replaces the fields the metadata sets and keeps the others', async () => {
     const target = makeTarget({});
     const packageManifest = {
       canonical: 'pypi:sentry-sdk',
-      name: 'Old Name',
-      api_docs_url: 'https://old.example.com',
+      name: 'Python',
+      main_docs_url: 'https://docs.sentry.io/platforms/python/',
       platforms: ['python'],
-      package_url: 'https://pypi.org/project/sentry-sdk',
     };
 
     const updatedManifest = await target.getUpdatedManifest(
@@ -294,20 +313,13 @@ describe('SDK metadata', () => {
       'pypi:sentry-sdk',
       '2.0.0',
       'abc123',
-      {
-        fields: { name: 'Python', platforms: ['python', 'python-django'] },
-        ownedFields: ['name', 'api_docs_url', 'platforms'],
-      },
+      { platforms: ['python', 'python-django'] },
     );
 
-    expect(updatedManifest.name).toBe('Python');
-    expect(updatedManifest.platforms).toEqual(['python', 'python-django']);
-    // Owned by the file, which leaves it out
-    expect(updatedManifest).not.toHaveProperty('api_docs_url');
-    // Not owned by the file
-    expect(updatedManifest.package_url).toBe(
-      'https://pypi.org/project/sentry-sdk',
-    );
+    expect(updatedManifest).toMatchObject({
+      ...packageManifest,
+      platforms: ['python', 'python-django'],
+    });
   });
 });
 

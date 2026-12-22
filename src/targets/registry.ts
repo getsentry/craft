@@ -57,11 +57,15 @@ interface RegistryTargetConfigFields extends Record<string, unknown> {
   apps?: Record<string, unknown>;
 }
 
-/** Schema of the SDK metadata file, in the release registry's repository */
+/** Schema of the SDK metadata, in the release registry's repository */
 const SDK_METADATA_SCHEMA_PATH = 'schemas/sdk-metadata.schema.json';
 
-/** Registry config fields that the SDK metadata file replaces */
-const SDK_METADATA_CONFIG_FIELDS = ['name', 'mainDocsUrl', 'apiDocsUrl'];
+/** Metadata fields, and the registry config options they can't be set next to */
+const SDK_METADATA_CONFIG_FIELDS = {
+  name: 'name',
+  main_docs_url: 'mainDocsUrl',
+  api_docs_url: 'apiDocsUrl',
+} as const;
 
 /** Parses a JSON file, failing with a configuration error naming `description` */
 function readJsonFile(path: string, description: string): unknown {
@@ -75,13 +79,11 @@ function readJsonFile(path: string, description: string): unknown {
   }
 }
 
-/** An SDK's metadata file, validated against the registry's schema */
-interface SdkMetadata {
-  /** The file's fields, as they go into the package manifest */
-  fields: Record<string, unknown>;
-  /** Every field the schema lists, which the SDK repository owns */
-  ownedFields: string[];
-}
+/**
+ * An SDK's metadata fields, as they go into the package manifest. The
+ * registry's schema defines them, so Craft doesn't list them here.
+ */
+type SdkMetadata = Record<string, unknown>;
 
 /** "registry" target options */
 export interface RegistryConfig {
@@ -108,11 +110,11 @@ export interface RegistryConfig {
   /** Link to API documentation */
   apiDocsUrl?: string;
   /**
-   * Path of the SDK's metadata file, relative to the repository root. Its
-   * fields replace the SDK's name, docs URLs, platforms, categories and
-   * features in the registry on every release.
+   * The SDK's metadata: its fields, or the path of a JSON file with them,
+   * relative to the repository root. Each field it sets replaces the one in
+   * the registry on every release.
    */
-  metadata?: string;
+  metadata?: string | SdkMetadata;
 }
 
 interface LocalRegistry {
@@ -198,7 +200,7 @@ export class RegistryTarget extends BaseTarget {
           result.onlyIfPresent = stringToRegexp(config.onlyIfPresent);
         }
         if (config?.metadata !== undefined) {
-          result.metadata = this.resolveMetadataPath(result);
+          result.metadata = this.resolveMetadata(result);
         }
 
         return result;
@@ -216,64 +218,79 @@ export class RegistryTarget extends BaseTarget {
   }
 
   /**
-   * Checks the `metadata` option of an SDK and resolves its path against the
+   * Checks the `metadata` option of an SDK. Resolves a file path against the
    * repository root, like other repository paths in .craft.yml.
    */
-  private resolveMetadataPath(config: RegistryConfig): string {
+  private resolveMetadata(config: RegistryConfig): string | SdkMetadata {
     const { canonicalName, metadata } = config;
     if (config.type !== RegistryPackageType.SDK) {
       throw new ConfigurationError(
         `"metadata" is only supported for SDKs, not app "${canonicalName}"`,
       );
     }
-    if (typeof metadata !== 'string' || !metadata) {
+    if (
+      !metadata ||
+      Array.isArray(metadata) ||
+      !['string', 'object'].includes(typeof metadata)
+    ) {
       throw new ConfigurationError(
-        `"metadata" of "${canonicalName}" must be a file path`,
+        `"metadata" of "${canonicalName}" must be a file path or a mapping of metadata fields`,
       );
     }
-    const duplicated = SDK_METADATA_CONFIG_FIELDS.filter(
-      field => config[field as keyof RegistryConfig] !== undefined,
-    );
-    if (duplicated.length > 0) {
-      throw new ConfigurationError(
-        `"${canonicalName}" sets ${duplicated.map(f => `"${f}"`).join(', ')} ` +
-          `in .craft.yml and has a "metadata" file. Set them in ${metadata} instead.`,
-      );
+    for (const [field, option] of Object.entries(SDK_METADATA_CONFIG_FIELDS)) {
+      if (config[option] !== undefined) {
+        throw new ConfigurationError(
+          `"${canonicalName}" sets "${option}" next to "metadata". ` +
+            `Set "${field}" in its metadata instead.`,
+        );
+      }
     }
-    return resolve(getConfigFileDir() || process.cwd(), metadata);
+    return typeof metadata === 'string'
+      ? resolve(getConfigFileDir() || process.cwd(), metadata)
+      : metadata;
   }
 
   /**
-   * Reads an SDK's metadata file and validates it against the schema in the
-   * release registry checkout.
+   * Loads an SDK's metadata and validates it against the schema in the release
+   * registry checkout.
    *
-   * @param metadataPath Absolute path of the metadata file
+   * The schema's required fields may be missing: the package's registry entry
+   * has them already, or `getPackageManifest` asks for them when it's new.
+   *
+   * @param canonicalName The package's canonical name
+   * @param metadata The metadata fields, or the absolute path of their file
    * @param registryDir Local checkout of the release registry
    */
   public loadSdkMetadata(
-    metadataPath: string,
+    canonicalName: string,
+    metadata: string | SdkMetadata,
     registryDir: string,
   ): SdkMetadata {
     const schema = readJsonFile(
       join(registryDir, SDK_METADATA_SCHEMA_PATH),
       'the SDK metadata schema from the release registry',
-    ) as { properties?: Record<string, unknown> };
-    const fields = readJsonFile(metadataPath, 'SDK metadata') as Record<
-      string,
-      unknown
-    >;
+    ) as Record<string, unknown>;
+    const isFile = typeof metadata === 'string';
+    const fields = isFile
+      ? readJsonFile(metadata, `metadata of "${canonicalName}"`)
+      : metadata;
     const ajv = new Ajv({ allErrors: true });
-    if (!ajv.validate(schema, fields)) {
+    if (!ajv.validate({ ...schema, required: [] }, fields)) {
+      const problems = (ajv.errors ?? []).map(
+        ({ instancePath, message, params }) =>
+          `metadata${instancePath} ${message}` +
+          (params.additionalProperty
+            ? ` ("${params.additionalProperty}")`
+            : ''),
+      );
       throw new ConfigurationError(
-        `SDK metadata ${metadataPath} does not match the release registry's ` +
-          `schema: ${ajv.errorsText(ajv.errors, { dataVar: 'metadata' })}`,
+        `Metadata of "${canonicalName}" in ${isFile ? metadata : '.craft.yml'} ` +
+          `does not match the release registry's schema: ${problems.join(', ')}`,
       );
     }
-    const ownedFields = Object.keys(schema.properties ?? {}).filter(
-      field => field !== '$schema',
-    );
-    delete fields.$schema;
-    return { fields, ownedFields };
+    const sdkMetadata = { ...(fields as SdkMetadata) };
+    delete sdkMetadata.$schema;
+    return sdkMetadata;
   }
 
   private getLegacyRegistryConfig(): RegistryConfig {
@@ -499,7 +516,7 @@ export class RegistryTarget extends BaseTarget {
    * @param canonical The package's canonical name
    * @param version The new version
    * @param revision Git commit SHA to be published
-   * @param sdkMetadata The SDK's metadata file, if it has one
+   * @param sdkMetadata The SDK's metadata, if it sets any
    */
   public async getUpdatedManifest(
     registryConfig: RegistryConfig,
@@ -543,17 +560,7 @@ export class RegistryTarget extends BaseTarget {
     if (registryConfig.apiDocsUrl !== undefined) {
       updatedManifest.api_docs_url = registryConfig.apiDocsUrl;
     }
-    // The SDK repository owns every field of its metadata file's schema, so a
-    // field the file leaves out is removed.
-    if (sdkMetadata) {
-      for (const field of sdkMetadata.ownedFields) {
-        if (field in sdkMetadata.fields) {
-          updatedManifest[field] = sdkMetadata.fields[field];
-        } else {
-          delete updatedManifest[field];
-        }
-      }
-    }
+    Object.assign(updatedManifest, sdkMetadata);
 
     // Add file links if it's a generic app (legacy)
     if (registryConfig.type === RegistryPackageType.APP) {
@@ -620,7 +627,7 @@ export class RegistryTarget extends BaseTarget {
    * Builds the initial manifest data for creating a new package in the registry.
    *
    * @param registryConfig The registry configuration
-   * @param sdkMetadata The SDK's metadata file, if it has one
+   * @param sdkMetadata The SDK's metadata, if it sets any
    * @returns The initial manifest data
    */
   private buildInitialManifestData(
@@ -628,10 +635,7 @@ export class RegistryTarget extends BaseTarget {
     sdkMetadata?: SdkMetadata,
   ): InitialManifestData {
     const { owner, repo } = this.githubRepo;
-    const metadata = (sdkMetadata?.fields ?? {}) as Record<
-      string,
-      string | undefined
-    >;
+    const metadata = (sdkMetadata ?? {}) as Record<string, string | undefined>;
     return {
       canonical: registryConfig.canonicalName,
       repoUrl: `https://github.com/${owner}/${repo}`,
@@ -658,7 +662,11 @@ export class RegistryTarget extends BaseTarget {
   ): Promise<void> {
     const canonicalName = registryConfig.canonicalName;
     const sdkMetadata = registryConfig.metadata
-      ? this.loadSdkMetadata(registryConfig.metadata, localRepo.dir)
+      ? this.loadSdkMetadata(
+          canonicalName,
+          registryConfig.metadata,
+          localRepo.dir,
+        )
       : undefined;
     const initialManifestData = this.buildInitialManifestData(
       registryConfig,
