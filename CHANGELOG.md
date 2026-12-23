@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.23.0
+
+### New Features ✨
+
+- (registry) Accept SDK metadata inline in .craft.yml by @BYK with @sentry-junior in [#1040](https://github.com/getsentry/craft/pull/1040)
+
+### Bug Fixes 🐛
+
+- (changelog-preview) Overlay PR config on a base checkout by @BYK with @sentry-junior in [#1042](https://github.com/getsentry/craft/pull/1042)
+- (deps) Resolve open Dependabot alerts by @BYK with @sentry-junior in [#1043](https://github.com/getsentry/craft/pull/1043)
+
 ## 3.22.0
 
 ### New Features ✨
