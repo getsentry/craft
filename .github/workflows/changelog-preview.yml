@@ -49,8 +49,8 @@ on:
   # SECURITY NOTE:
   # This workflow is safe to use with pull_request_target because:
   # - The Craft binary is downloaded from releases, NOT from the PR
-  # - Only git metadata (commits, tags) and .craft.yml config are read
-  # - No code from the PR is ever executed
+  # - The checkout is the base branch, never the PR
+  # - Only .craft.yml and .github/release.yml come from the PR, as data
   #
   workflow_call:
     inputs:
@@ -88,22 +88,54 @@ jobs:
       pull-requests: write # For comment mode
       statuses: write # For status check mode
     steps:
-      # For pull_request_target, we must explicitly specify the ref to get the PR commits.
-      # Try the merge ref first; fall back to head ref if PR has merge conflicts.
+      # Name the base branch: pull_request_target defaults to the repository's
+      # default branch, which is not always the PR's base.
       - uses: actions/checkout@v6
-        id: checkout-merge
-        continue-on-error: true
         with:
           fetch-depth: 0
-          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          ref: ${{ github.event.pull_request.base.ref }}
           persist-credentials: false
 
-      - uses: actions/checkout@v6
-        if: steps.checkout-merge.outcome == 'failure'
+      # Preview config changes without checking out the PR. Craft reads these
+      # files from the working directory or, failing that, the repository root.
+      - name: Apply the PR's Craft config
+        uses: actions/github-script@v9
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory || '.' }}
         with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
+          script: |
+            const { mkdirSync, rmSync, writeFileSync } = require('node:fs');
+            const { dirname, join } = require('node:path').posix;
+
+            const getUnlessMissing = async request => {
+              try {
+                return (await request).data;
+              } catch (error) {
+                if (error.status === 404) return undefined;
+                throw error;
+              }
+            };
+
+            // GitHub has no merge ref for a PR with conflicts
+            const { number, head } = context.payload.pull_request;
+            const mergeRef = await getUnlessMissing(
+              github.rest.git.getRef({ ...context.repo, ref: `pull/${number}/merge` }),
+            );
+            const ref = mergeRef?.object.sha ?? head.sha;
+
+            for (const directory of new Set([process.env.WORKING_DIRECTORY, '.'])) {
+              for (const name of ['.craft.yml', '.github/release.yml']) {
+                const path = join(directory, name);
+                const file = await getUnlessMissing(
+                  github.rest.repos.getContent({ ...context.repo, path, ref }),
+                );
+                rmSync(path, { force: true });
+                if (file) {
+                  mkdirSync(dirname(path), { recursive: true });
+                  writeFileSync(path, Buffer.from(file.content, 'base64'));
+                }
+              }
+            }
 
       - name: Install Craft
         shell: bash
