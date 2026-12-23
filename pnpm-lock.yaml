@@ -6,7 +6,7 @@ settings:
 
 overrides:
   fast-xml-parser: ^5.12.0
-  minimatch: ^11.0.1
+  minimatch: ^11.0.10
   brace-expansion: ^5.0.12
   source-map-js: ^1.2.2
   ajv@<6.14.0: ^6.14.0
@@ -18,7 +18,7 @@ overrides:
   '@tootallnate/once': ^2.0.1
   form-data@>=4: ^4.0.6
   form-data@<3: ^2.5.6
-  vite: ^7.3.7
+  vite: ^7.3.8
   '@babel/core': ^7.29.6
   js-yaml: ^4.3.1
   baseline-browser-mapping: ^2.11.0
@@ -42,6 +42,7 @@ overrides:
   glob@>=9: ^14.0.2
   cross-spawn@<7.1.0: ^7.1.2
   tar@<8: ^8.1.2
+  '@sigstore/sign@3>@sigstore/core': ^3.2.1
 
 patchedDependencies:
   braces@3.0.3:
@@ -63,7 +64,7 @@ importers:
     dependencies:
       '@vercel/client':
         specifier: ^18.12.3
-        version: 18.12.3(vite@7.3.7(@types/node@24.13.2)(tsx@4.21.0))
+        version: 18.12.3(vite@7.3.8(@types/node@24.13.2)(tsx@4.21.0))
       fastest-levenshtein:
         specifier: ^1.0.16
         version: 1.0.16
@@ -77,8 +78,8 @@ importers:
         specifier: ^6.2.0
         version: 6.2.0
       semver:
-        specifier: ^7.7.3
-        version: 7.7.3
+        specifier: ^7.8.6
+        version: 7.8.6
     devDependencies:
       '@actions/attest':
         specifier: ^3.2.0
@@ -270,11 +271,11 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0(typescript@5.9.3)
       vite:
-        specifier: ^7.3.7
-        version: 7.3.7(@types/node@24.13.2)(tsx@4.21.0)
+        specifier: ^7.3.8
+        version: 7.3.8(@types/node@24.13.2)(tsx@4.21.0)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(vite@7.3.7(@types/node@24.13.2)(tsx@4.21.0))
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(vite@7.3.8(@types/node@24.13.2)(tsx@4.21.0))
       yargs:
         specifier: ^18
         version: 18.0.0
@@ -724,8 +725,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@isaacs/nonrecursive-glob-match@1.1.0':
-    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+  '@isaacs/nonrecursive-glob-match@1.1.10':
+    resolution: {integrity: sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1240,6 +1241,7 @@ packages:
   '@sentry/cli@2.39.1':
     resolution: {integrity: sha512-JIb3e9vh0+OmQ0KxmexMXg9oZsR/G7HMwxt5BUIKAXZ9m17Xll4ETXTRnRUBT3sf7EpNGAmlQk1xEmVN9pYZYQ==}
     engines: {node: '>= 10'}
+    deprecated: Use the sentry package instead.
     hasBin: true
 
   '@sentry/conventions@0.27.0':
@@ -1276,9 +1278,9 @@ packages:
     resolution: {integrity: sha512-Mm1E3/CmDDCz3nDhFKTuYdB47EdRFRQMOE/EAbiG1MJW77/w1b3P7Qx7JSrVJs8PfwOLOVcKQCHErIwCTyPbag==}
     engines: {node: ^18.17.0 || >=20.5.0}
 
-  '@sigstore/core@2.0.0':
-    resolution: {integrity: sha512-nYxaSb/MtlSI+JWcwTHQxyNmWeWrUXJJ/G4liLrGG7+tS4vAz6LF3xRXqLH6wPIVUoZQel2Fs4ddLx4NCpiIYg==}
-    engines: {node: ^18.17.0 || >=20.5.0}
+  '@sigstore/core@3.2.1':
+    resolution: {integrity: sha512-qRsxPnCrbC/puegGxKuynfnxgLiHqWStrSjxkoB4YKqq3Z3s4cyZyj42ZdWFAEblNP65C+rBH8EuREHIXoi83g==}
+    engines: {node: ^20.17.0 || >=22.9.0}
 
   '@sigstore/protobuf-specs@0.4.3':
     resolution: {integrity: sha512-fk2zjD9117RL9BjqEwF7fwv7Q/P9yGsMV4MUJZ/DocaQJ6+3pKr+syBq1owU5Q5qGw5CUbXzm+4yJ2JVRDQeSA==}
@@ -1409,6 +1411,9 @@ packages:
   '@smithy/smithy-client@4.11.2':
     resolution: {integrity: sha512-SCkGmFak/xC1n7hKRsUr6wOnBTJ3L22Qd4e8H1fQIuKTAjntwgU8lrdMe7uHdiT2mJAOWA/60qaW9tiMu69n1A==}
     engines: {node: '>=18.0.0'}
+    deprecated: |-
+      Deprecated due to a bug in custom logger data redaction. Upgrade to the latest version. If you used a custom logger with
+        this version, review your logs and rotate any credentials or other secrets. See https://github.com/aws/aws-sdk-js-v3/issues/8393.
 
   '@smithy/types@4.12.0':
     resolution: {integrity: sha512-9YcuJVTOBDjg9LWo23Qp0lTQ3D7fQsQtwle0jVfpbUHy9qBwCEgKuVH4FqFB3VYu0nwdHKiEMA+oXz7oV8X1kw==}
@@ -1669,7 +1674,7 @@ packages:
       next: '>=13'
       react: '>=17.0.0'
       react-dom: '>=17.0.0'
-      vite: ^7.3.7
+      vite: ^7.3.8
     peerDependenciesMeta:
       '@sveltejs/kit':
         optional: true
@@ -1696,7 +1701,7 @@ packages:
     resolution: {integrity: sha512-fKShNpKZzupWZuY0z7egydvL0sqW4INEZBEExMBMAa6izlENEVHwoXgdaTCaBZ5fwlr4xf2o1wXC83n9RpO+NA==}
     peerDependencies:
       msw: ^2.4.9
-      vite: ^7.3.7
+      vite: ^7.3.8
     peerDependenciesMeta:
       msw:
         optional: true
@@ -2676,8 +2681,8 @@ packages:
     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
     engines: {node: '>=6'}
 
-  minimatch@11.0.9:
-    resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
+  minimatch@11.0.22:
+    resolution: {integrity: sha512-1/hfIjxy9W/DwrhEJSixQiEok82IMlLFK8Wsov3AkQrDz4nYD2jkRhSApxw0enJAodDGUf6Z14aS0IFj5f9SxA==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -2994,8 +2999,8 @@ packages:
     resolution: {integrity: sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==}
     hasBin: true
 
-  semver@7.7.3:
-    resolution: {integrity: sha512-SdsKMrI9TdgjdweUSR9MweHA4EJ8YxHn8DFaDisvhVlUOe4BF1tLD7GAj0lIqWVl+dPb/rExr0Btby5loQm20Q==}
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -3282,8 +3287,8 @@ packages:
       typescript:
         optional: true
 
-  vite@7.3.7:
-    resolution: {integrity: sha512-AHEzTORMbi7/7aXp7w7KZ5+DCUdSeLsJz0grY8xHpc9DHdYb0vQu6DqJfm2tOw3gDExNgPgnJTXxM6syYFHaCA==}
+  vite@7.3.8:
+    resolution: {integrity: sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -3338,7 +3343,7 @@ packages:
       '@vitest/ui': 4.1.12
       happy-dom: '*'
       jsdom: '*'
-      vite: ^7.3.7
+      vite: ^7.3.8
     peerDependenciesMeta:
       '@edge-runtime/vm':
         optional: true
@@ -4067,7 +4072,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 2.1.7
       debug: 4.4.3
-      minimatch: 11.0.9
+      minimatch: 11.0.22
     transitivePeerDependencies:
       - supports-color
 
@@ -4088,7 +4093,7 @@ snapshots:
       ignore: 5.3.2
       import-fresh: 3.3.1
       js-yaml: 4.3.2
-      minimatch: 11.0.9
+      minimatch: 11.0.22
       strip-json-comments: 3.1.1
     transitivePeerDependencies:
       - supports-color
@@ -4148,7 +4153,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@isaacs/nonrecursive-glob-match@1.1.0': {}
+  '@isaacs/nonrecursive-glob-match@1.1.10': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -4207,7 +4212,7 @@ snapshots:
 
   '@npmcli/fs@4.0.0':
     dependencies:
-      semver: 7.7.3
+      semver: 7.8.6
 
   '@octokit/auth-token@5.1.2': {}
 
@@ -4614,14 +4619,14 @@ snapshots:
     dependencies:
       '@sigstore/protobuf-specs': 0.4.3
 
-  '@sigstore/core@2.0.0': {}
+  '@sigstore/core@3.2.1': {}
 
   '@sigstore/protobuf-specs@0.4.3': {}
 
   '@sigstore/sign@3.1.0':
     dependencies:
       '@sigstore/bundle': 3.1.0
-      '@sigstore/core': 2.0.0
+      '@sigstore/core': 3.2.1
       '@sigstore/protobuf-specs': 0.4.3
       make-fetch-happen: 14.0.3
       proc-log: 5.0.0
@@ -5108,8 +5113,8 @@ snapshots:
       '@typescript-eslint/types': 8.50.1
       '@typescript-eslint/visitor-keys': 8.50.1
       debug: 4.4.3
-      minimatch: 11.0.9
-      semver: 7.7.3
+      minimatch: 11.0.22
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.2.0(typescript@5.9.3)
       typescript: 5.9.3
@@ -5137,17 +5142,17 @@ snapshots:
       cjs-module-lexer: 1.2.3
       es-module-lexer: 1.5.0
 
-  '@vercel/client@18.12.3(vite@7.3.7(@types/node@24.13.2)(tsx@4.21.0))':
+  '@vercel/client@18.12.3(vite@7.3.8(@types/node@24.13.2)(tsx@4.21.0))':
     dependencies:
       '@vercel/build-utils': 15.4.2
       '@vercel/error-utils': 2.2.1
-      '@vercel/microfrontends': 2.4.0(vite@7.3.7(@types/node@24.13.2)(tsx@4.21.0))
+      '@vercel/microfrontends': 2.4.0(vite@7.3.8(@types/node@24.13.2)(tsx@4.21.0))
       '@vercel/routing-utils': 6.6.1
       async-retry: 1.2.3
       async-sema: 3.0.0
       fs-extra: 8.0.1
       ignore: 4.0.6
-      minimatch: 11.0.9
+      minimatch: 11.0.22
       ms: 2.1.2
       querystring: 0.2.1
       sleep-promise: 8.0.1
@@ -5164,7 +5169,7 @@ snapshots:
 
   '@vercel/error-utils@2.2.1': {}
 
-  '@vercel/microfrontends@2.4.0(vite@7.3.7(@types/node@24.13.2)(tsx@4.21.0))':
+  '@vercel/microfrontends@2.4.0(vite@7.3.8(@types/node@24.13.2)(tsx@4.21.0))':
     dependencies:
       '@next/env': 16.0.10
       '@types/md5': 2.3.6
@@ -5177,9 +5182,9 @@ snapshots:
       md5: 2.3.0
       nanoid: 3.3.19
       path-to-regexp: 6.3.0
-      semver: 7.7.3
+      semver: 7.8.6
     optionalDependencies:
-      vite: 7.3.7(@types/node@24.13.2)(tsx@4.21.0)
+      vite: 7.3.8(@types/node@24.13.2)(tsx@4.21.0)
     transitivePeerDependencies:
       - debug
 
@@ -5199,13 +5204,13 @@ snapshots:
       chai: 6.2.2
       tinyrainbow: 3.1.1
 
-  '@vitest/mocker@4.1.12(vite@7.3.7(@types/node@24.13.2)(tsx@4.21.0))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@24.13.2)(tsx@4.21.0))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.7(@types/node@24.13.2)(tsx@4.21.0)
+      vite: 7.3.8(@types/node@24.13.2)(tsx@4.21.0)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -5683,7 +5688,7 @@ snapshots:
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
       lodash.merge: 4.6.2
-      minimatch: 11.0.9
+      minimatch: 11.0.22
       natural-compare: 1.4.0
       optionator: 0.9.4
     transitivePeerDependencies:
@@ -5915,7 +5920,7 @@ snapshots:
 
   glob@14.0.6:
     dependencies:
-      minimatch: 11.0.9
+      minimatch: 11.0.22
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -6198,9 +6203,9 @@ snapshots:
 
   mimic-fn@2.1.0: {}
 
-  minimatch@11.0.9:
+  minimatch@11.0.22:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
+      '@isaacs/nonrecursive-glob-match': 1.1.10
       brace-expansion: 5.0.12
 
   minimist@1.2.8: {}
@@ -6528,7 +6533,7 @@ snapshots:
 
   semver@6.3.1: {}
 
-  semver@7.7.3: {}
+  semver@7.8.6: {}
 
   sentry@0.45.0: {}
 
@@ -6842,7 +6847,7 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
-  vite@7.3.7(@types/node@24.13.2)(tsx@4.21.0):
+  vite@7.3.8(@types/node@24.13.2)(tsx@4.21.0):
     dependencies:
       esbuild: 0.28.1
       fdir: 6.5.0(picomatch@4.0.7(patch_hash=026c5be8bd82707b8f9d46a371b0dea4143e4a5a671a41e0ea44c0672ae14eec))
@@ -6855,10 +6860,10 @@ snapshots:
       fsevents: 2.3.3
       tsx: 4.21.0
 
-  vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(vite@7.3.7(@types/node@24.13.2)(tsx@4.21.0)):
+  vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@24.13.2)(vite@7.3.8(@types/node@24.13.2)(tsx@4.21.0)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.7(@types/node@24.13.2)(tsx@4.21.0))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@24.13.2)(tsx@4.21.0))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -6875,7 +6880,7 @@ snapshots:
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
       tinyrainbow: 3.1.1
-      vite: 7.3.7(@types/node@24.13.2)(tsx@4.21.0)
+      vite: 7.3.8(@types/node@24.13.2)(tsx@4.21.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
