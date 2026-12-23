@@ -1,15 +1,18 @@
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { load } from 'js-yaml';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 const workflow = load(
   readFileSync(
@@ -19,10 +22,168 @@ const workflow = load(
 ) as {
   jobs: {
     preview: {
-      steps: { name?: string; run?: string; env?: Record<string, string> }[];
+      steps: {
+        name?: string;
+        uses?: string;
+        run?: string;
+        env?: Record<string, string>;
+        with?: Record<string, unknown>;
+      }[];
     };
   };
 };
+
+test('checks out only the base branch', () => {
+  const checkouts = workflow.jobs.preview.steps.filter(step =>
+    step.uses?.startsWith('actions/checkout@'),
+  );
+  expect(checkouts.map(step => step.with?.ref)).toEqual([
+    '${{ github.event.pull_request.base.ref }}',
+  ]);
+});
+
+const applyConfig = workflow.jobs.preview.steps.find(
+  step => step.name === "Apply the PR's Craft config",
+)!;
+
+/** Runs the step in a base checkout, against PR files keyed by `ref:path` */
+async function runApplyConfig(options: {
+  base: Record<string, string>;
+  pr: Record<string, string>;
+  mergeSha?: string;
+  workingDirectory?: string;
+  errorStatus?: number;
+}) {
+  const directory = mkdtempSync(join(tmpdir(), 'craft-preview-config-'));
+  const cwd = process.cwd();
+  const respond = async (data: unknown) => {
+    if (data === undefined) {
+      throw Object.assign(new Error('Request failed'), {
+        status: options.errorStatus ?? 404,
+      });
+    }
+    return { data };
+  };
+  const github = {
+    rest: {
+      git: {
+        getRef: ({ ref }: { ref: string }) =>
+          respond(
+            ref === 'pull/7/merge' && options.mergeSha
+              ? { object: { sha: options.mergeSha } }
+              : undefined,
+          ),
+      },
+      repos: {
+        getContent: ({ path, ref }: { path: string; ref: string }) => {
+          const content = options.pr[`${ref}:${path}`];
+          return respond(
+            content === undefined
+              ? undefined
+              : { content: Buffer.from(content).toString('base64') },
+          );
+        },
+      },
+    },
+  };
+  const context = {
+    repo: { owner: 'getsentry', repo: 'example' },
+    payload: { pull_request: { number: 7, head: { sha: 'head' } } },
+  };
+  try {
+    for (const [path, content] of Object.entries(options.base)) {
+      mkdirSync(dirname(join(directory, path)), { recursive: true });
+      writeFileSync(join(directory, path), content);
+    }
+    process.chdir(directory);
+    vi.stubEnv('WORKING_DIRECTORY', options.workingDirectory ?? '.');
+    const AsyncFunction = (async () => {}).constructor as FunctionConstructor;
+    await new AsyncFunction(
+      'github',
+      'context',
+      'require',
+      applyConfig.with!.script as string,
+    )(github, context, createRequire(__filename));
+    return Object.fromEntries(
+      readdirSync(directory, { recursive: true, withFileTypes: true })
+        .filter(entry => entry.isFile())
+        .map(entry => {
+          const path = join(entry.parentPath, entry.name);
+          return [relative(directory, path), readFileSync(path, 'utf8')];
+        }),
+    );
+  } finally {
+    process.chdir(cwd);
+    vi.unstubAllEnvs();
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test('takes only the Craft config from the merge ref', async () => {
+  const files = await runApplyConfig({
+    base: { '.craft.yml': 'base', 'package.json': 'base' },
+    pr: {
+      'merge:.craft.yml': 'merged',
+      'merge:.github/release.yml': 'added',
+      'merge:package.json': 'merged',
+      'head:.craft.yml': 'head',
+    },
+    mergeSha: 'merge',
+  });
+
+  expect(files).toEqual({
+    '.craft.yml': 'merged',
+    '.github/release.yml': 'added',
+    'package.json': 'base',
+  });
+});
+
+test('takes the config from the PR head when there is no merge ref', async () => {
+  const files = await runApplyConfig({
+    base: { '.craft.yml': 'base' },
+    pr: { 'head:.craft.yml': 'head' },
+  });
+
+  expect(files).toEqual({ '.craft.yml': 'head' });
+});
+
+test('removes config that the PR deletes', async () => {
+  const files = await runApplyConfig({
+    base: { '.craft.yml': 'base', '.github/release.yml': 'base' },
+    pr: { 'merge:.craft.yml': 'merged' },
+    mergeSha: 'merge',
+  });
+
+  expect(files).toEqual({ '.craft.yml': 'merged' });
+});
+
+test('takes config from the working directory and the root', async () => {
+  const files = await runApplyConfig({
+    base: { 'py/.craft.yml': 'base', '.craft.yml': 'base' },
+    pr: {
+      'merge:py/.craft.yml': 'merged py',
+      'merge:.craft.yml': 'merged root',
+    },
+    mergeSha: 'merge',
+    workingDirectory: 'py',
+  });
+
+  expect(files).toEqual({
+    'py/.craft.yml': 'merged py',
+    '.craft.yml': 'merged root',
+  });
+});
+
+test('fails when GitHub cannot return the config', async () => {
+  await expect(
+    runApplyConfig({
+      base: { '.craft.yml': 'base' },
+      pr: {},
+      errorStatus: 500,
+    }),
+  ).rejects.toThrow('Request failed');
+});
+
 const install = workflow.jobs.preview.steps.find(
   step => step.name === 'Install Craft',
 )!;

@@ -296,7 +296,7 @@ jobs:
 :::caution[Use `pull_request_target`, not `pull_request`]
 The workflow requires `pull_request_target` to post comments on PRs from forks. The standard `pull_request` event provides a read-only `GITHUB_TOKEN` for fork PRs, which would cause the workflow to fail with a 403 error.
 
-This is safe because the workflow only reads git metadata and config - no code from the PR is executed.
+This is safe because the workflow checks out the base branch, not the PR. From the PR it reads only `.craft.yml` and `.github/release.yml`, so the preview still reflects changes to them.
 :::
 
 ### Inputs
@@ -500,7 +500,9 @@ This PR lands in these workspaces:
 
 A pull request lands in a workspace when its
 [workspace-aware changelog](../workspaces/#workspace-aware-changelogs) would
-list it.
+list it. Workspace globs and package manifests are read from the base branch, so
+a package that the pull request adds is not listed as its own workspace until
+the pull request merges.
 
 ### Combining Both Workflows
 
