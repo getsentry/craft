@@ -19,10 +19,55 @@ const workflow = load(
 ) as {
   jobs: {
     preview: {
-      steps: { name?: string; run?: string; env?: Record<string, string> }[];
+      steps: {
+        name?: string;
+        uses?: string;
+        with?: Record<string, unknown>;
+        run?: string;
+        env?: Record<string, string>;
+      }[];
     };
   };
 };
+test.each([
+  ['pull_request_target', 'a'.repeat(40), 0],
+  ['pull_request', 'a'.repeat(40), 0],
+  ['push', 'a'.repeat(40), 1],
+  ['pull_request_target', '', 1],
+  ['pull_request_target', 'not-a-sha', 1],
+])('validates event %s and PR base SHA', (event, baseSha, expectedStatus) => {
+  const validation = workflow.jobs.preview.steps.find(
+    step => step.name === 'Validate pull request context',
+  );
+  expect(validation).toBeDefined();
+  const result = spawnSync(
+    'bash',
+    ['-euo', 'pipefail', '-c', validation!.run!],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_EVENT_NAME: event, PR_BASE_SHA: baseSha },
+    },
+  );
+  expect(result.status).toBe(expectedStatus);
+});
+
+test('checks out only the trusted PR base for changelog preview', () => {
+  const checkouts = workflow.jobs.preview.steps.filter(step =>
+    step.uses?.startsWith('actions/checkout@'),
+  );
+  expect(checkouts).toHaveLength(1);
+  expect(
+    workflow.jobs.preview.steps.findIndex(
+      step => step.name === 'Validate pull request context',
+    ),
+  ).toBeLessThan(workflow.jobs.preview.steps.indexOf(checkouts[0]));
+  expect(checkouts[0].with).toMatchObject({
+    ref: '${{ github.event.pull_request.base.sha }}',
+    'fetch-depth': 0,
+    'persist-credentials': false,
+  });
+});
+
 const install = workflow.jobs.preview.steps.find(
   step => step.name === 'Install Craft',
 )!;

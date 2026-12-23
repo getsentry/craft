@@ -49,7 +49,8 @@ on:
   # SECURITY NOTE:
   # This workflow is safe to use with pull_request_target because:
   # - The Craft binary is downloaded from releases, NOT from the PR
-  # - Only git metadata (commits, tags) and .craft.yml config are read
+  # - Only trusted base-branch git history and .craft.yml config are read
+  # - PR metadata is fetched from the GitHub API
   # - No code from the PR is ever executed
   #
   workflow_call:
@@ -88,21 +89,26 @@ jobs:
       pull-requests: write # For comment mode
       statuses: write # For status check mode
     steps:
-      # For pull_request_target, we must explicitly specify the ref to get the PR commits.
-      # Try the merge ref first; fall back to head ref if PR has merge conflicts.
-      - uses: actions/checkout@v6
-        id: checkout-merge
-        continue-on-error: true
-        with:
-          fetch-depth: 0
-          ref: refs/pull/${{ github.event.pull_request.number }}/merge
-          persist-credentials: false
+      - name: Validate pull request context
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request|pull_request_target) ;;
+            *) echo "::error::Changelog preview requires a pull request event"; exit 1 ;;
+          esac
+          if [[ ! "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Changelog preview requires a valid pull request base SHA"
+            exit 1
+          fi
 
+      # Craft loads the PR metadata from the API and generates the preview from
+      # base-branch history. Keep the worktree and configuration trusted.
       - uses: actions/checkout@v6
-        if: steps.checkout-merge.outcome == 'failure'
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - name: Install Craft
