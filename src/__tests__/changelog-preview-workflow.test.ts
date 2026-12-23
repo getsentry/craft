@@ -152,7 +152,11 @@ const preview = workflow.jobs.preview.steps.find(
   step => step.name === 'Generate Changelog Preview',
 )!;
 
-function runPreview(craftOutput: object, comment: 'true' | 'false') {
+function runPreview(
+  craftOutput: object,
+  comment: 'true' | 'false',
+  readOnly = false,
+) {
   const directory = mkdtempSync(join(tmpdir(), 'craft-preview-'));
   try {
     const executable = (name: string, body: string) => {
@@ -195,6 +199,7 @@ done
           PATH: directory + ':' + process.env.PATH,
           PR_NUMBER: '7',
           HEAD_SHA: 'abc123',
+          READ_ONLY_PR: String(readOnly),
           GITHUB_REPOSITORY: 'getsentry/example',
           GITHUB_SERVER_URL: 'https://github.com',
           GITHUB_RUN_ID: '1',
@@ -215,6 +220,25 @@ done
     rmSync(directory, { recursive: true, force: true });
   }
 }
+
+test('detects fork and Dependabot pull_request runs that may be read-only', () => {
+  expect(preview.env?.READ_ONLY_PR).toBe(
+    "${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') }}",
+  );
+});
+
+test.each(['true', 'false'] as const)(
+  'writes a summary without calling GitHub for a read-only fork PR in comment mode %s',
+  comment => {
+    const { calls, summary } = runPreview(
+      { changelog: 'Example entry', bumpType: 'patch' },
+      comment,
+      true,
+    );
+    expect(calls).toBe('');
+    expect(summary).toContain('Example entry');
+  },
+);
 
 test('lists each workspace the PR lands in with its bump in one comment', () => {
   const { output, calls } = runPreview(
