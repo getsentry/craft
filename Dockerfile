@@ -1,4 +1,4 @@
-FROM node:24.22.3-trixie-slim AS builder
+FROM node:24.24.0-trixie-slim AS builder
 
 WORKDIR /usr/local/lib
 
@@ -20,7 +20,7 @@ RUN \
 
 # -slim skips buildpack-deps and its dev libraries (imagemagick, libpq, mariadb,
 # ...), which craft never uses. Everything the targets need is installed below.
-FROM node:24.22.3-trixie-slim
+FROM node:24.24.0-trixie-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
   DOTNET_CLI_TELEMETRY_OPTOUT=1 \
