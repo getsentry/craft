@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.23.1
+
+### Internal Changes 🔧
+
+- (docker) Bump Node to 24.24.0 by @BYK with @sentry-junior in [#1044](https://github.com/getsentry/craft/pull/1044)
+
 ## 3.23.0
 
 ### New Features ✨
